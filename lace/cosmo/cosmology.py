@@ -219,14 +219,14 @@ class Cosmology(base_cosmology.BaseCosmology):
         self._ensure_camb_results()
         return self.CAMBdata.angular_diameter_distance(z)
 
-    def compute_linP_Mpc(self, z, k_Mpc, species="bc"):
+    def compute_linP_Mpc(self, z, k_iMpc, species="bc"):
         """Evaluate linear matter power on the CAMB interpolation domain.
 
         Parameters
         ----------
         z : float or ndarray
             Scalar redshift or one-dimensional redshift grid.
-        k_Mpc : array-like
+        k_iMpc : array-like
             Comoving wavenumber(s) in 1/Mpc.
         species : {"bc", "bcnu"}, default="bc"
             CDM+baryon or total matter transfer field.
@@ -247,23 +247,23 @@ class Cosmology(base_cosmology.BaseCosmology):
             raise ValueError("species must be 'bc' or 'bcnu'")
 
         z = np.asarray(z)
-        k_Mpc = np.asarray(k_Mpc)
+        k_iMpc = np.asarray(k_iMpc)
         if z.min() < interp.zmin or z.max() > interp.zmax:
             raise ValueError(
                 f"Requested z range [{z.min()}, {z.max()}] is outside "
                 f"interpolation range [{interp.zmin}, {interp.zmax}]"
             )
-        if k_Mpc.min() < interp.kmin or k_Mpc.max() > interp.kmax:
+        if k_iMpc.min() < interp.kmin or k_iMpc.max() > interp.kmax:
             raise ValueError(
-                f"Requested k_Mpc range [{k_Mpc.min()}, {k_Mpc.max()}] is outside "
+                f"Requested k_iMpc range [{k_iMpc.min()}, {k_iMpc.max()}] is outside "
                 f"interpolation range [{interp.kmin}, {interp.kmax}]"
             )
 
         if z.ndim == 0:
-            return interp.P(z.item(), k_Mpc)
-        if z.ndim == 1 and k_Mpc.ndim == 1:
-            return interp.P(z, k_Mpc, grid=True)
-        raise ValueError("z and k_Mpc must be 0D or 1D arrays")
+            return interp.P(z.item(), k_iMpc)
+        if z.ndim == 1 and k_iMpc.ndim == 1:
+            return interp.P(z, k_iMpc, grid=True)
+        raise ValueError("z and k_iMpc must be 0D or 1D arrays")
 
     def compute_growth_rate(self, z):
         """Interpolate the logarithmic linear growth rate.

@@ -370,7 +370,7 @@ class ArchivePlotter:
         parameter
             Scalar archive parameter controlling the line colours.
         data
-            Entries containing ``parameter``, ``k_Mpc``, and ``p1d_Mpc``.
+            Entries containing ``parameter``, ``k_iMpc``, and ``P1D_Mpc``.
             When omitted, data are requested from the attached archive.
         average
             Archive phase/axis averaging passed to ``get_training_data`` when
@@ -431,33 +431,33 @@ class ArchivePlotter:
         for index in selected_indices:
             entry = entries[index]
             value = parameter_values[index]
-            if "k_Mpc" not in entry or "p1d_Mpc" not in entry:
+            if "k_iMpc" not in entry or "P1D_Mpc" not in entry:
                 raise KeyError(
-                    f"Archive entry {index} must contain 'k_Mpc' and 'p1d_Mpc'"
+                    f"Archive entry {index} must contain 'k_iMpc' and 'P1D_Mpc'"
                 )
-            k_Mpc = np.asarray(entry["k_Mpc"], dtype=float)
-            p1d_Mpc = np.asarray(entry["p1d_Mpc"], dtype=float)
-            if k_Mpc.shape != p1d_Mpc.shape:
+            k_iMpc = np.asarray(entry["k_iMpc"], dtype=float)
+            P1D_Mpc = np.asarray(entry["P1D_Mpc"], dtype=float)
+            if k_iMpc.shape != P1D_Mpc.shape:
                 raise ValueError(
-                    f"Archive entry {index} has inconsistent k_Mpc and p1d_Mpc shapes"
+                    f"Archive entry {index} has inconsistent k_iMpc and P1D_Mpc shapes"
                 )
             mask = (
-                np.isfinite(k_Mpc)
-                & np.isfinite(p1d_Mpc)
-                & (k_Mpc > k_min_Mpc)
-                & (k_Mpc < k_max_Mpc)
-                & (k_Mpc > 0)
+                np.isfinite(k_iMpc)
+                & np.isfinite(P1D_Mpc)
+                & (k_iMpc > k_min_Mpc)
+                & (k_iMpc < k_max_Mpc)
+                & (k_iMpc > 0)
             )
             if log_y:
-                mask &= k_Mpc * p1d_Mpc > 0
+                mask &= k_iMpc * P1D_Mpc > 0
             if not np.any(mask):
                 continue
             label = None
             if label_extrema and index in extrema:
                 label = f"{_label(parameter)} = {value:.4g}"
             ax.plot(
-                k_Mpc[mask],
-                k_Mpc[mask] * p1d_Mpc[mask],
+                k_iMpc[mask],
+                k_iMpc[mask] * P1D_Mpc[mask],
                 color=colormap(normalization(value)),
                 alpha=alpha,
                 label=label,

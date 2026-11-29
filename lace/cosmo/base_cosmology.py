@@ -43,14 +43,14 @@ class BaseCosmology(object):
         """
         raise NotImplementedError()
 
-    def compute_linP_Mpc(self, z, k_Mpc, species="bc"):
+    def compute_linP_Mpc(self, z, k_iMpc, species="bc"):
         """Return three-dimensional linear power in Mpc cubed.
 
         Parameters
         ----------
         z : float or array-like
             Redshift.
-        k_Mpc : float or array-like
+        k_iMpc : float or array-like
             Comoving wavenumber in 1/Mpc.
         species : {'bc', 'bcnu'}, default='bc'
             Baryon-plus-CDM or total-matter transfer-function species.
@@ -152,14 +152,14 @@ class BaseCosmology(object):
         """
         return self.compute_growth_rate(z)
 
-    def get_linP_Mpc(self, z, k_Mpc, species="bc"):
+    def get_linP_Mpc(self, z, k_iMpc, species="bc"):
         """Return three-dimensional linear power on a 1/Mpc grid.
 
         Parameters
         ----------
         z : float or array-like
             Redshift.
-        k_Mpc : float or array-like
+        k_iMpc : float or array-like
             Comoving wavenumber in 1/Mpc.
         species : {'bc', 'bcnu'}, default='bc'
             Transfer-function species.
@@ -170,7 +170,7 @@ class BaseCosmology(object):
             Linear power in Mpc cubed.
         """
 
-        return self.compute_linP_Mpc(z, k_Mpc, species=species)
+        return self.compute_linP_Mpc(z, k_iMpc, species=species)
 
     def get_linP_hMpc(self, z, k_hMpc, species="bc"):
         """Return linear matter power at wavenumbers in h/Mpc.
@@ -192,8 +192,8 @@ class BaseCosmology(object):
         """
 
         h = self.get_h()
-        k_Mpc = k_hMpc * h
-        pk_Mpc = self.compute_linP_Mpc(z, k_Mpc, species=species)
+        k_iMpc = k_hMpc * h
+        pk_Mpc = self.compute_linP_Mpc(z, k_iMpc, species=species)
         pk_hMpc = pk_Mpc * h**3
 
         return pk_hMpc
@@ -246,14 +246,14 @@ class BaseCosmology(object):
         sig8 = np.sqrt(simpson(integrand, x=np.log(k_hMpc)))
         return sig8
 
-    def get_linP_kms(self, z, k_kms, species="bc"):
+    def get_linP_kms(self, z, k_ikms, species="bc"):
         """Return velocity-space three-dimensional linear power.
 
         Parameters
         ----------
         z : float or array-like
             Redshift.
-        k_kms : float or array-like
+        k_ikms : float or array-like
             Velocity wavenumber in s/km.
         species : {'bc', 'bcnu'}, default='bc'
             Transfer-function species.
@@ -270,8 +270,8 @@ class BaseCosmology(object):
         not the one-factor Jacobian used for P1D.
         """
 
-        k_Mpc = k_kms * self.get_dkms_dMpc(z)
-        pk_Mpc = self.get_linP_Mpc(z, k_Mpc, species=species)
+        k_iMpc = k_ikms * self.get_dkms_dMpc(z)
+        pk_Mpc = self.get_linP_Mpc(z, k_iMpc, species=species)
         pk_kms = pk_Mpc * self.get_dkms_dMpc(z) ** 3
 
         return pk_kms
@@ -349,9 +349,9 @@ class BaseCosmology(object):
         # speed of light in km/s
         c_kms = scipy.constants.c / 1e3
 
-        dkms_dMpc = self.get_dkms_dMpc(z)
+        dkms_diMpc = self.get_dkms_dMpc(z)
         dAA_dkms = (1.0 + z) * lambda_rest_AA / c_kms
-        return dkms_dMpc * dAA_dkms
+        return dkms_diMpc * dAA_dkms
 
     def get_drad_dMpc(self, z):
         """Return angular-to-comoving-transverse conversion in rad/Mpc.
@@ -541,10 +541,10 @@ class BaseCosmology(object):
 
         # specify wavenumber range to fit
         k_over_kp = LINP_FIT_K_OVER_KP
-        k_Mpc = kp_Mpc * k_over_kp
+        k_iMpc = kp_Mpc * k_over_kp
 
         # get power spectrum in this range
-        linP_Mpc = self.get_linP_Mpc(z, k_Mpc, species=species)
+        linP_Mpc = self.get_linP_Mpc(z, k_iMpc, species=species)
 
         # fit a 2nd-order polynomial to the log power
         poly_fit = np.polyfit(np.log(k_over_kp), np.log(linP_Mpc), deg=2)

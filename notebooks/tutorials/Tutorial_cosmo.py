@@ -60,14 +60,14 @@ for cosmo in cosmos:
 
 
 # %%
-k_Mpc = np.logspace(-3, 1, 100)
+k_iMpc = np.logspace(-3, 1, 100)
 power_ratios = {}
 for ii, cosmo in enumerate(cosmos):
-    pk_Mpc = cosmo.get_linP_Mpc(z=z, k_Mpc=k_Mpc)
+    pk_Mpc = cosmo.get_linP_Mpc(z=z, k_iMpc=k_iMpc)
     if ii == 0:
         pk0_Mpc = pk_Mpc.copy()
     power_ratios[f"cosmo {ii}"] = pk_Mpc / pk0_Mpc - 1
-plot_ratio_curves(k_Mpc, power_ratios, ylabel=r"$P(k)/P_0(k)-1$")
+plot_ratio_curves(k_iMpc, power_ratios, ylabel=r"$P(k)/P_0(k)-1$")
 
 # %% [markdown]
 # Change units

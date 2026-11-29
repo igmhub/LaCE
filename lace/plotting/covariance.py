@@ -34,12 +34,12 @@ def plot_l1o_correlation(cov_zk, *, ax=None):
     return ax
 
 
-def plot_l1o_errors(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
+def plot_l1o_errors(zz, k_iMpc, rel_diff, cov_zk, *, ax=None):
     """Plot L1O relative standard deviations and absolute mean biases.
 
     Parameters
     ----------
-    zz, k_Mpc : array-like
+    zz, k_iMpc : array-like
         Redshift values and shared comoving grid in 1/Mpc.
     rel_diff : ndarray
         Relative residuals with flattened redshift-wavenumber trailing shape.
@@ -57,11 +57,11 @@ def plot_l1o_errors(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
     if ax is None:
         _, ax = plt.subplots()
 
-    standard_deviation = np.sqrt(np.diag(cov_zk)).reshape(len(zz), len(k_Mpc))
+    standard_deviation = np.sqrt(np.diag(cov_zk)).reshape(len(zz), len(k_iMpc))
     bias = np.abs(np.mean(rel_diff, axis=0))
     for iz, z in enumerate(zz):
-        line = ax.plot(k_Mpc, standard_deviation[iz], label=rf"$z={z:.2f}$")[0]
-        ax.plot(k_Mpc, bias[iz], linestyle="--", color=line.get_color())
+        line = ax.plot(k_iMpc, standard_deviation[iz], label=rf"$z={z:.2f}$")[0]
+        ax.plot(k_iMpc, bias[iz], linestyle="--", color=line.get_color())
 
     ax.set_xscale("log")
     ax.set_xlabel(r"$k\,[\mathrm{Mpc}^{-1}]$")
@@ -70,12 +70,12 @@ def plot_l1o_errors(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
     return ax
 
 
-def plot_l1o_bias(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
+def plot_l1o_bias(zz, k_iMpc, rel_diff, cov_zk, *, ax=None):
     """Plot mean L1O residuals normalized by covariance standard deviations.
 
     Parameters
     ----------
-    zz, k_Mpc, rel_diff, cov_zk
+    zz, k_iMpc, rel_diff, cov_zk
         L1O grids, residuals, and covariance as accepted by
         :func:`plot_l1o_errors`.
     ax : matplotlib.axes.Axes, optional
@@ -91,7 +91,7 @@ def plot_l1o_bias(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
         _, ax = plt.subplots()
 
     standard_deviation = np.sqrt(np.diag(cov_zk)).reshape(
-        len(zz), len(k_Mpc)
+        len(zz), len(k_iMpc)
     )
     mean_bias = np.mean(rel_diff, axis=0)
     normalized_bias = np.divide(
@@ -101,7 +101,7 @@ def plot_l1o_bias(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
         where=standard_deviation > 0,
     )
     for iz, z in enumerate(zz):
-        ax.plot(k_Mpc, normalized_bias[iz], label=rf"$z={z:.2f}$")
+        ax.plot(k_iMpc, normalized_bias[iz], label=rf"$z={z:.2f}$")
 
     ax.axhline(0, color="black", linestyle=":")
     ax.set_xscale("log")
@@ -112,7 +112,7 @@ def plot_l1o_bias(zz, k_Mpc, rel_diff, cov_zk, *, ax=None):
 
 
 def plot_l1o_covariance_robustness(
-    zz, k_Mpc, rel_diff, cov_zk, *, ax=None
+    zz, k_iMpc, rel_diff, cov_zk, *, ax=None
 ):
     """Plot sensitivity of covariance errors to removing one simulation.
 
@@ -122,7 +122,7 @@ def plot_l1o_covariance_robustness(
 
     Parameters
     ----------
-    zz, k_Mpc, rel_diff, cov_zk
+    zz, k_iMpc, rel_diff, cov_zk
         L1O grids, residuals, and covariance as accepted by
         :func:`plot_l1o_errors`.
     ax : matplotlib.axes.Axes, optional
@@ -161,11 +161,11 @@ def plot_l1o_covariance_robustness(
         where=full_error[None, :] > 0,
     ) - 1
     fractional_scatter = np.std(fractional_change, axis=0).reshape(
-        len(zz), len(k_Mpc)
+        len(zz), len(k_iMpc)
     )
 
     for iz, z in enumerate(zz):
-        ax.plot(k_Mpc, fractional_scatter[iz], label=rf"$z={z:.2f}$")
+        ax.plot(k_iMpc, fractional_scatter[iz], label=rf"$z={z:.2f}$")
 
     ax.set_xscale("log")
     ax.set_xlabel(r"$k\,[\mathrm{Mpc}^{-1}]$")

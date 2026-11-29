@@ -7,7 +7,7 @@ class PolyP1D(object):
 
     def __init__(
         self,
-        k_Mpc=None,
+        k_iMpc=None,
         P_Mpc=None,
         lnP_fit=None,
         kmin_Mpc=1.0e-3,
@@ -18,11 +18,11 @@ class PolyP1D(object):
 
         Parameters
         ----------
-        k_Mpc, P_Mpc : array-like, optional
+        k_iMpc, P_Mpc : array-like, optional
             Measured positive wavenumbers in 1/Mpc and P1D values in Mpc.
-            Supplying ``k_Mpc`` selects a new least-squares fit.
+            Supplying ``k_iMpc`` selects a new least-squares fit.
         lnP_fit : array-like, optional
-            Polynomial coefficients in ``ln(k_Mpc)`` used when no measurements
+            Polynomial coefficients in ``ln(k_iMpc)`` used when no measurements
             are supplied.
         kmin_Mpc, kmax_Mpc : float, default=1e-3, 10
             Open fit interval in 1/Mpc.
@@ -30,21 +30,21 @@ class PolyP1D(object):
             Polynomial degree for a measured-power fit.
         """
 
-        if k_Mpc is None:
+        if k_iMpc is None:
             self._setup_from_coefficients(lnP_fit, kmin_Mpc)
         else:
-            self._setup_from_measured(k_Mpc, P_Mpc, kmin_Mpc, kmax_Mpc, deg)
+            self._setup_from_measured(k_iMpc, P_Mpc, kmin_Mpc, kmax_Mpc, deg)
 
-    def _setup_from_measured(self, k_Mpc, P_Mpc, kmin_Mpc, kmax_Mpc, deg):
+    def _setup_from_measured(self, k_iMpc, P_Mpc, kmin_Mpc, kmax_Mpc, deg):
         """Fit logarithmic P1D over the selected comoving k interval."""
 
         # we need to mask k=0 and high-k (or will dominate fit)
-        kfit = (k_Mpc < kmax_Mpc) & (k_Mpc > kmin_Mpc)
-        self.lnP_fit = np.polyfit(np.log(k_Mpc[kfit]), np.log(P_Mpc[kfit]), deg)
+        kfit = (k_iMpc < kmax_Mpc) & (k_iMpc > kmin_Mpc)
+        self.lnP_fit = np.polyfit(np.log(k_iMpc[kfit]), np.log(P_Mpc[kfit]), deg)
         # store poly1d object
         self.lnP = np.poly1d(self.lnP_fit)
         # remember minimum k used in fit (better not to extrapolate)
-        self.kmin_Mpc = min(k_Mpc[kfit])
+        self.kmin_Mpc = min(k_iMpc[kfit])
 
     def _setup_from_coefficients(self, lnP_fit, kmin_Mpc):
         """Initialize the polynomial directly from logarithmic coefficients."""
@@ -54,7 +54,7 @@ class PolyP1D(object):
         # remember minimum k used in fit (better not to extrapolate)
         self.kmin_Mpc = kmin_Mpc
 
-    def P_Mpc(self, k_Mpc):
+    def P_Mpc(self, k_iMpc):
         """Evaluate smooth P1D in Mpc on comoving input wavenumbers.
 
         Values below the fitted lower boundary are evaluated at ``kmin_Mpc``
@@ -62,8 +62,8 @@ class PolyP1D(object):
         """
 
         # do not extrapolate below minimum k used in fit
-        k = copy.copy(k_Mpc)
-        k[k_Mpc < self.kmin_Mpc] = self.kmin_Mpc
+        k = copy.copy(k_iMpc)
+        k[k_iMpc < self.kmin_Mpc] = self.kmin_Mpc
         return np.exp(self.lnP(np.log(k)))
 
 

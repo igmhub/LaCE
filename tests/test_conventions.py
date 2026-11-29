@@ -13,7 +13,15 @@ def test_legacy_archive_keys_are_canonicalized():
 
 
 def test_canonical_key_wins():
-    assert canonicalize_unit_keys({"k_Mpc": 1, "k_iMpc": 2})["k_iMpc"] == 2
+    new = canonicalize_unit_keys({"k_Mpc": 1, "k_iMpc": 2})
+    assert new == {"k_iMpc": 2}
+
+
+def test_legacy_keys_are_removed_and_derived_keys_translated():
+    old = {"p1d_Mpc_mF": 1, "k_Mpc_emu": 2, "dkms_dMpc": 3, "kp_Mpc": 4, "mF": 5}
+    assert canonicalize_unit_keys(old) == {
+        "P1D_Mpc_mF": 1, "k_iMpc_emu": 2, "dkms_diMpc": 3, "kp_Mpc": 4, "mF": 5,
+    }
 
 
 def test_wavenumber_contract():

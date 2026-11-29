@@ -92,13 +92,13 @@ class RescaledCosmology(base_cosmology.BaseCosmology):
 
         return self.fid_cosmo.compute_angular_diameter_distance(z)
 
-    def compute_linP_Mpc(self, z, k_Mpc, species="bc"):
+    def compute_linP_Mpc(self, z, k_iMpc, species="bc"):
         """Return fiducial linear power times the primordial rescaling.
 
         Parameters
         ----------
-        z, k_Mpc, species
-            Arguments forwarded to ``fid_cosmo.compute_linP_Mpc``; ``k_Mpc``
+        z, k_iMpc, species
+            Arguments forwarded to ``fid_cosmo.compute_linP_Mpc``; ``k_iMpc``
             is in 1/Mpc.
 
         Returns
@@ -107,8 +107,8 @@ class RescaledCosmology(base_cosmology.BaseCosmology):
             Linear power in Mpc cubed.
         """
 
-        linP_Mpc = self.fid_cosmo.compute_linP_Mpc(z, k_Mpc, species=species)
-        scaling = self.get_linP_Mpc_scaling(k_Mpc)
+        linP_Mpc = self.fid_cosmo.compute_linP_Mpc(z, k_iMpc, species=species)
+        scaling = self.get_linP_Mpc_scaling(k_iMpc)
         return linP_Mpc * scaling
 
     def compute_growth_rate(self, z):
@@ -190,12 +190,12 @@ class RescaledCosmology(base_cosmology.BaseCosmology):
             "alpha_p": fiducial["alpha_p"] + 2.0 * quad,
         }
 
-    def get_linP_Mpc_scaling(self, k_Mpc):
+    def get_linP_Mpc_scaling(self, k_iMpc):
         """Compute the multiplicative primordial-power correction.
 
         Parameters
         ----------
-        k_Mpc : float or array-like
+        k_iMpc : float or array-like
             Comoving wavenumber in 1/Mpc.
 
         Returns
@@ -213,7 +213,7 @@ class RescaledCosmology(base_cosmology.BaseCosmology):
 
         # assume standard pivot point
         k_s = self.fid_cosmo.CAMBparams.InitPower.pivot_scalar
-        ln_k_over_k_s = np.log(k_Mpc / k_s)
+        ln_k_over_k_s = np.log(k_iMpc / k_s)
 
         # modifications in this cosmology
         new_As = self.new_params.get("As", fid_As)

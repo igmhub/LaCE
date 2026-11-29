@@ -28,8 +28,10 @@ Open `docs/_build/html/index.html` after the build completes.
 
 The supported installation order is LaCE, ForestFlow, then cup1d. LaCE has no
 dependency on the other two. ForestFlow uses LaCE for cosmology and simulation
-archives. cup1d uses LaCE for P1D emulation and uses ForestFlow only for its
-P3D-emulator workflows. These sibling projects are installed explicitly from
+archives. cup1d uses LaCE for cosmology (CAMB fiducial, primordial rescaling, linear-power
+parameters) and for the GP P1D emulators `lace_mpg`/`lace_nyx`, and ForestFlow
+for the alternative emulator `forest_mpg_gp` (Arinyo coefficients projected to
+P1D). These sibling projects are installed explicitly from
 their IGMHub repositories rather than declared as ambiguous PyPI dependencies;
 the continuous-integration workflows follow the same policy.
 

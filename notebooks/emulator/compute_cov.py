@@ -77,7 +77,7 @@ if not l1o_model_path.is_dir():
         f"L1O model directory does not exist: {l1o_model_path}"
     )
 
-zz, k_Mpc, p1d_Mpc_orig, p1d_Mpc_sm, p1d_Mpc_emu, mask = data_for_l10_lace(
+zz, k_iMpc, P1D_Mpc_orig, P1D_Mpc_sm, P1D_Mpc_emu, mask = data_for_l10_lace(
     archive,
     emulator_label,
     l1o_model_path,
@@ -89,12 +89,12 @@ if suite == "nyx":
     redshift_mask = zz <= 4.2
 
 zz = zz[redshift_mask]
-p1d_Mpc_orig = p1d_Mpc_orig[:, redshift_mask]
-p1d_Mpc_sm = p1d_Mpc_sm[:, redshift_mask]
-p1d_Mpc_emu = p1d_Mpc_emu[:, redshift_mask]
+P1D_Mpc_orig = P1D_Mpc_orig[:, redshift_mask]
+P1D_Mpc_sm = P1D_Mpc_sm[:, redshift_mask]
+P1D_Mpc_emu = P1D_Mpc_emu[:, redshift_mask]
 mask = mask[:, redshift_mask]
 
-rel_diff = p1d_Mpc_emu / p1d_Mpc_sm - 1
+rel_diff = P1D_Mpc_emu / P1D_Mpc_sm - 1
 rel_diff[~mask] = 0
 rel_diff[~np.isfinite(rel_diff)] = 0
 
@@ -110,7 +110,7 @@ cov_k = np.cov(rel_diff_k.T)
 plot_l1o_correlation(cov_zk)
 
 # %%
-plot_l1o_errors(zz, k_Mpc, rel_diff, cov_zk)
+plot_l1o_errors(zz, k_iMpc, rel_diff, cov_zk)
 
 # %% [markdown]
 # ## Optionally store the covariance data
@@ -131,11 +131,11 @@ if save_data:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     covariance_data = {
         "zz": zz,
-        "k_Mpc": k_Mpc,
-        "k_Mpc_k": k_Mpc,
+        "k_iMpc": k_iMpc,
+        "k_iMpc_k": k_iMpc,
         # cov_zk is ordered redshift-major, as rel_diff_zk
-        "zz_zk": np.repeat(zz, len(k_Mpc)),
-        "k_Mpc_zk": np.tile(k_Mpc, len(zz)),
+        "zz_zk": np.repeat(zz, len(k_iMpc)),
+        "k_iMpc_zk": np.tile(k_iMpc, len(zz)),
         "cov_k": cov_k,
         "cov_zk": cov_zk,
     }
@@ -151,7 +151,7 @@ if save_data:
 # assigned emulator uncertainty.
 
 # %%
-plot_l1o_bias(zz, k_Mpc, rel_diff, cov_zk)
+plot_l1o_bias(zz, k_iMpc, rel_diff, cov_zk)
 
 # %% [markdown]
 # ## Check covariance robustness
@@ -162,6 +162,6 @@ plot_l1o_bias(zz, k_Mpc, rel_diff, cov_zk)
 # controls the estimated covariance amplitude.
 
 # %%
-plot_l1o_covariance_robustness(zz, k_Mpc, rel_diff, cov_zk)
+plot_l1o_covariance_robustness(zz, k_iMpc, rel_diff, cov_zk)
 
 # %%

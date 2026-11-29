@@ -31,7 +31,7 @@ def data_for_l10_lace(archive, emulator_label, model_path, suite="nyx"):
         nsam = 30
 
     # load testing data from a random simulations of the hypercube
-    # to get number of redshifts, k_Mpc, etc
+    # to get number of redshifts, k_iMpc, etc
     testing_data = archive.get_testing_data(suite + "_2")
 
     zz = []
@@ -43,22 +43,22 @@ def data_for_l10_lace(archive, emulator_label, model_path, suite="nyx"):
     # load emulator to define kmax
     emulator = GPEmulator(emulator_label=emulator_label, train=False)
 
-    _k_Mpc = testing_data[0]["k_Mpc"]
-    ind = (_k_Mpc < emulator.kmax_Mpc) & (_k_Mpc > 0)
-    k_Mpc = _k_Mpc[ind]
-    k_fit = k_Mpc / emulator.kmax_Mpc
+    _k_iMpc = testing_data[0]["k_iMpc"]
+    ind = (_k_iMpc < emulator.kmax_Mpc) & (_k_iMpc > 0)
+    k_iMpc = _k_iMpc[ind]
+    k_fit = k_iMpc / emulator.kmax_Mpc
 
     # smooth simulation data and evaluate emulator
-    p1d_Mpc_orig = np.zeros((nsam, nz, k_Mpc.shape[0]))
-    p1d_Mpc_sm = np.zeros((nsam, nz, k_Mpc.shape[0]))
-    p1d_Mpc_emu = np.zeros((nsam, nz, k_Mpc.shape[0]))
+    P1D_Mpc_orig = np.zeros((nsam, nz, k_iMpc.shape[0]))
+    P1D_Mpc_sm = np.zeros((nsam, nz, k_iMpc.shape[0]))
+    P1D_Mpc_emu = np.zeros((nsam, nz, k_iMpc.shape[0]))
     mask = np.ones((nsam, nz), dtype=bool)
     for isim in range(nsam):
         # get testing data from target sim
         testing_data = archive.get_testing_data(suite + "_" + str(isim))
-        if np.allclose(testing_data[0]["k_Mpc"][ind], k_Mpc) == False:
+        if np.allclose(testing_data[0]["k_iMpc"][ind], k_iMpc) == False:
             raise ValueError(
-                "k_Mpc not the same for simulation", suite + "_" + str(isim)
+                "k_iMpc not the same for simulation", suite + "_" + str(isim)
             )
         # Interpolate kF, only relevant for Nyx since all values are not available
         # and we would like to evaluate the emulator
@@ -88,14 +88,14 @@ def data_for_l10_lace(archive, emulator_label, model_path, suite="nyx"):
                 continue
 
             norm = np.interp(
-                k_Mpc,
-                emulator.input_norm["k_Mpc"],
+                k_iMpc,
+                emulator.input_norm["k_iMpc"],
                 emulator.norm_imF(testing_data[iz]["mF"]),
             )
-            yfit = np.log(testing_data[iz]["p1d_Mpc"][ind] / norm)
+            yfit = np.log(testing_data[iz]["P1D_Mpc"][ind] / norm)
             popt, _ = curve_fit(emulator.func_poly, k_fit, yfit)
-            p1d_Mpc_sm[isim, iiz] = norm * np.exp(emulator.func_poly(k_fit, *popt))
-            p1d_Mpc_orig[isim, iiz] = testing_data[iz]["p1d_Mpc"][ind]
+            P1D_Mpc_sm[isim, iiz] = norm * np.exp(emulator.func_poly(k_fit, *popt))
+            P1D_Mpc_orig[isim, iiz] = testing_data[iz]["P1D_Mpc"][ind]
 
             if suite == "nyx":
                 int_data = testing_data[iz].copy()
@@ -114,8 +114,8 @@ def data_for_l10_lace(archive, emulator_label, model_path, suite="nyx"):
                     use_data = False
 
             if use_data:
-                p1d_Mpc_emu[isim, iiz] = emulator.emulate_p1d_Mpc(int_data, k_Mpc)
+                P1D_Mpc_emu[isim, iiz] = emulator.emulate_p1d_Mpc(int_data, k_iMpc)
             else:
                 mask[isim, iiz] = False
 
-    return zz, k_Mpc, p1d_Mpc_orig, p1d_Mpc_sm, p1d_Mpc_emu, mask
+    return zz, k_iMpc, P1D_Mpc_orig, P1D_Mpc_sm, P1D_Mpc_emu, mask

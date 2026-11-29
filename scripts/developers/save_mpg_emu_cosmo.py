@@ -3,7 +3,7 @@ from lace.archive.gadget_archive import GadgetArchive
 
 
 def main():
-    labels = ["z", "dkms_dMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
+    labels = ["z", "dkms_diMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
     archive = GadgetArchive(
         postproc="Pedersen21", kp_Mpc=0.7, force_recompute_linP_params=True
     )

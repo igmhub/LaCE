@@ -29,6 +29,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from lace.configuration import get_data_path
+from lace.conventions import canonicalize_unit_keys
 
 # %% [markdown]
 # The default location is the bundled LaCE data directory. This comparison
@@ -61,6 +62,14 @@ for label, filename in postprocessing_files.items():
     with filename.open(encoding="utf-8") as file:
         postprocessing[label] = json.load(file)
 
+# The JSON files keep legacy keys (k_Mpc, p1d_Mpc, p3d_Mpc); translate them to
+# the canonical names (k_iMpc, P1D_Mpc, P3D_Mpc) at load time.
+for payload in postprocessing.values():
+    payload["p1d_data"] = [canonicalize_unit_keys(rec) for rec in payload["p1d_data"]]
+    for rec in payload["p1d_data"]:
+        if "p3d_data" in rec:
+            rec["p3d_data"] = canonicalize_unit_keys(rec["p3d_data"])
+
 for label, payload in postprocessing.items():
     print(f"{label:8s} top-level fields: {list(payload)}")
     print(
@@ -87,9 +96,9 @@ for label, payload in postprocessing.items():
             {
                 "scale_tau": record["scale_tau"],
                 "mean_flux": record["mF"],
-                "n_k": len(record["k_Mpc"]),
-                "k_min_Mpc": min(record["k_Mpc"]),
-                "k_max_Mpc": max(record["k_Mpc"]),
+                "n_k": len(record["k_iMpc"]),
+                "k_min_Mpc": min(record["k_iMpc"]),
+                "k_max_Mpc": max(record["k_iMpc"]),
                 "skewer_file": record["sk_file"],
             }
         )
@@ -126,25 +135,25 @@ for label, record in records.items():
     print(f"{label:8s} mean flux = {record['mF']:.8f}")
 
 # %% [markdown]
-# Each selected record contains a P1D measurement (`k_Mpc`, `p1d_Mpc`) and an
+# Each selected record contains a P1D measurement (`k_iMpc`, `P1D_Mpc`) and an
 # embedded binned P3D measurement (`p3d_data`). Both panels below therefore
 # compare the two post-processing methods at identical simulation conditions.
 
 # %%
 fig, ax = plt.subplots(2, 1, figsize=(6, 4))
 for label, record in records.items():
-    k_Mpc = np.asarray(record["k_Mpc"])
-    P1D_Mpc = np.asarray(record["p1d_Mpc"])
+    k_iMpc = np.asarray(record["k_iMpc"])
+    P1D_Mpc = np.asarray(record["P1D_Mpc"])
     if label == "original":
         P1D_Mpc_orig = P1D_Mpc.copy()
-    positive = (k_Mpc > 0) & (P1D_Mpc > 0)
+    positive = (k_iMpc > 0) & (P1D_Mpc > 0)
     ax[0].loglog(
-        k_Mpc[positive],
-        k_Mpc[positive] * P1D_Mpc[positive] / np.pi,
+        k_iMpc[positive],
+        k_iMpc[positive] * P1D_Mpc[positive] / np.pi,
         label=label,
     )
 ax[1].plot(
-    k_Mpc[positive],
+    k_iMpc[positive],
     P1D_Mpc[positive] / P1D_Mpc_orig[positive]-1,
 )
 
@@ -166,14 +175,14 @@ for mu_index in mu_indices:
     spectra = {}
     for label, record in records.items():
         P3D = record["p3d_data"]
-        k_Mpc = np.asarray(P3D["k_Mpc"])[:, mu_index]
+        k_iMpc = np.asarray(P3D["k_iMpc"])[:, mu_index]
         mu = np.asarray(P3D["mu"])[:, mu_index]
-        P3D_Mpc = np.asarray(P3D["p3d_Mpc"])[:, mu_index]
-        spectra[label] = (k_Mpc, P3D_Mpc)
-        positive = (k_Mpc > 0) & (P3D_Mpc > 0)
+        P3D_Mpc = np.asarray(P3D["P3D_Mpc"])[:, mu_index]
+        spectra[label] = (k_iMpc, P3D_Mpc)
+        positive = (k_iMpc > 0) & (P3D_Mpc > 0)
         ax[0].loglog(
-            k_Mpc[positive],
-            k_Mpc[positive] ** 3 * P3D_Mpc[positive] / (2 * np.pi**2),
+            k_iMpc[positive],
+            k_iMpc[positive] ** 3 * P3D_Mpc[positive] / (2 * np.pi**2),
             color=f"C{mu_index // 4}",
             linestyle="-" if label == "original" else "--",
             label=(
@@ -183,11 +192,11 @@ for mu_index in mu_indices:
             ),
         )
 
-    k_Mpc, P3D_original_Mpc = spectra["original"]
+    k_iMpc, P3D_original_Mpc = spectra["original"]
     _, P3D_reshaped_Mpc = spectra["reshaped"]
-    positive = (k_Mpc > 0) & (P3D_original_Mpc > 0)
+    positive = (k_iMpc > 0) & (P3D_original_Mpc > 0)
     ax[1].plot(
-        k_Mpc[positive],
+        k_iMpc[positive],
         P3D_reshaped_Mpc[positive] / P3D_original_Mpc[positive] - 1,
         color=f"C{mu_index // 4}",
         label=rf"$\mu={mu[positive][0]:.2f}$" if np.any(positive) else None,

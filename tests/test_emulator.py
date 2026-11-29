@@ -15,7 +15,7 @@ def test_ch24_mpgcen_gpr_emulation():
     """The Tutorial_emulator central-parameter example remains reproducible."""
 
     emulator = set_emulator("CH24_mpgcen_gpr")
-    k_Mpc = np.geomspace(0.1, 4.0, 100)
+    k_iMpc = np.geomspace(0.1, 4.0, 100)
     input_params = {
         "Delta2_p": [0.30, 0.35, 0.40],
         "n_p": [-2.3, -2.3, -2.3],
@@ -26,13 +26,13 @@ def test_ch24_mpgcen_gpr_emulation():
         "kF_Mpc": [10.5, 10.5, 10.5],
     }
 
-    p1d_Mpc = emulator.emulate_p1d_Mpc(input_params, k_Mpc)
+    P1D_Mpc = emulator.emulate_p1d_Mpc(input_params, k_iMpc)
 
-    assert p1d_Mpc.shape == (3, len(k_Mpc))
-    assert np.all(np.isfinite(p1d_Mpc))
-    assert np.all(p1d_Mpc > 0)
+    assert P1D_Mpc.shape == (3, len(k_iMpc))
+    assert np.all(np.isfinite(P1D_Mpc))
+    assert np.all(P1D_Mpc > 0)
     np.testing.assert_allclose(
-        p1d_Mpc[:, [0, 49, 99]],
+        P1D_Mpc[:, [0, 49, 99]],
         [
             [0.54043298, 0.31625583, 0.04142718],
             [0.56596408, 0.32841439, 0.04143160],
@@ -40,7 +40,7 @@ def test_ch24_mpgcen_gpr_emulation():
         ],
         rtol=1.0e-6,
     )
-    assert np.all(np.diff(p1d_Mpc[:, 0]) > 0)
+    assert np.all(np.diff(P1D_Mpc[:, 0]) > 0)
 
 
 def test_ch24_nyxcen_gpr_prediction():

@@ -34,7 +34,11 @@ the model/redshift axis first and the wavenumber axis last. A covariance of
 Legacy names
 ------------
 
-Existing archives using ``k_Mpc``, ``p1d_Mpc`` or ``dkms_dMpc`` remain
-readable. These spellings and ``emulate_p1d_Mpc`` are compatibility aliases;
-new public code must use ``k_iMpc``, ``P1D_Mpc``, ``dkms_diMpc`` and
-``emulate_P1D_Mpc``.
+Files written before this convention (simulation JSON files, archive caches,
+cosmology catalogues, normalization files and emulator metadata) use keys such
+as ``k_Mpc``, ``p1d_Mpc``, ``p3d_Mpc``, ``k3d_Mpc`` or ``dkms_dMpc``. They
+remain readable: :func:`lace.conventions.canonicalize_unit_keys` renames them
+at load time following :data:`lace.conventions.LEGACY_UNIT_KEYS` (derived keys
+such as ``p1d_Mpc_mF`` included). In-memory archive entries, code and files
+written from now on use only the canonical names. ``emulate_p1d_Mpc`` remains
+the method name; ``emulate_P1D_Mpc`` is the validated canonical wrapper.

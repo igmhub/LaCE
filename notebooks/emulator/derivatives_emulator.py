@@ -58,7 +58,7 @@ emulator = set_emulator(emulator_label)
 
 # %%
 len_max = 100
-k_Mpc = np.logspace(np.log10(0.05), np.log10(5.0), len_max)
+k_iMpc = np.logspace(np.log10(0.05), np.log10(5.0), len_max)
 
 parameter_steps = {
     "Delta2_p": 0.01,
@@ -81,7 +81,7 @@ if emulator_label == "CH24_nyxcen_gpr":
 
 # %%
 fiducial_p1d = np.asarray(
-    emulator.emulate_p1d_Mpc(fiducial_parameters, k_Mpc)
+    emulator.emulate_p1d_Mpc(fiducial_parameters, k_iMpc)
 ).squeeze()
 
 responses = {}
@@ -97,7 +97,7 @@ for parameter_name, step in parameter_steps.items():
         varied_parameters = fiducial_parameters.copy()
         varied_parameters[parameter_name] = varied_value
         varied_p1d = np.asarray(
-            emulator.emulate_p1d_Mpc(varied_parameters, k_Mpc)
+            emulator.emulate_p1d_Mpc(varied_parameters, k_iMpc)
         ).squeeze()
         relative_differences.append(varied_p1d / fiducial_p1d - 1.0)
     responses[parameter_name] = {
@@ -141,7 +141,7 @@ for axis, (parameter_name, response) in zip(
         response["values"], response["relative_difference"], strict=True
     ):
         axis.plot(
-            k_Mpc,
+            k_iMpc,
             relative_difference,
             label=f"{parameter_labels[parameter_name]} = {varied_value:.4g}",
         )

@@ -7,7 +7,7 @@ from lace.configuration import get_nyx_path
 def main():
     """Runs script to speed up the reading of Nyx data"""
 
-    labels = ["z", "dkms_dMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
+    labels = ["z", "dkms_diMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
     # Use set_nyx_path("/path/to/nyx_files") on a non-NERSC machine.
 
     # file containing Nyx data

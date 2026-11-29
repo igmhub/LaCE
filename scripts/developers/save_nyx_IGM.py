@@ -88,7 +88,7 @@ def main():
                         )[0, 0]
                         _ = (
                             training[ind_book]["kF_Mpc"]
-                            / linP_params["dkms_dMpc"][ind_z]
+                            / linP_params["dkms_diMpc"][ind_z]
                         )
                         dict_index[lab]["kF_kms"][ind_snap] = _
 
@@ -157,7 +157,7 @@ def main():
                     if "kF_Mpc" in testing[ind_book]:
                         _ = (
                             testing[ind_book]["kF_Mpc"]
-                            / linP_params["dkms_dMpc"][ind_z]
+                            / linP_params["dkms_diMpc"][ind_z]
                         )
                         dict_index[lab]["kF_kms"][ind_snap] = _
                         dict_index[lab]["kF_Mpc"][ind_snap] = testing[ind_book][

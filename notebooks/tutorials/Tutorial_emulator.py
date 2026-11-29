@@ -56,16 +56,16 @@ emulator = set_emulator("CH24_mpgcen_gpr")
 testing_data = archive.get_testing_data("mpg_central")
 
 # set k values and get p1d
-k_Mpc = np.geomspace(0.1, 4, 100)
+k_iMpc = np.geomspace(0.1, 4, 100)
 p1d_all = []
 for snap in testing_data:
     # evaluate the emulator
-    p1d = emulator.emulate_p1d_Mpc(snap, k_Mpc)
+    p1d = emulator.emulate_p1d_Mpc(snap, k_iMpc)
     p1d_all.append(p1d[0])
 
 # %%
 plot_emulator_predictions(
-    k_Mpc,
+    k_iMpc,
     np.asarray(p1d_all),
     labels=[f"z={entry['z']:.2f}" for entry in testing_data],
     divide_by_pi=True,
@@ -76,12 +76,12 @@ plot_emulator_predictions(
 #
 # Pass one value per model for every emulator parameter. Here the three-element
 # arrays request three P1D predictions in one emulator call. A one-dimensional
-# `k_Mpc` grid is shared by every model; the returned array has shape
+# `k_iMpc` grid is shared by every model; the returned array has shape
 # `(n_models, n_k)`. For a better performance, keep parameters within the
 # range covered by the training set.
 
 # %%
-k_Mpc = np.geomspace(0.1, 4, 100)
+k_iMpc = np.geomspace(0.1, 4, 100)
 # we only change Delta2_p, the rest of the parameters are fixed to the central values of the training set
 batch_input_params = {
     "Delta2_p": np.array([0.30, 0.35, 0.40]),
@@ -92,10 +92,10 @@ batch_input_params = {
     "sigT_Mpc": np.array([0.128, 0.128, 0.128]),
     "kF_Mpc": np.array([10.5, 10.5, 10.5]),
 }
-p1d_batch = emulator.emulate_p1d_Mpc(batch_input_params, k_Mpc)
-print(p1d_batch.shape)  # (3, len(k_Mpc))
+p1d_batch = emulator.emulate_p1d_Mpc(batch_input_params, k_iMpc)
+print(p1d_batch.shape)  # (3, len(k_iMpc))
 
-plot_emulator_predictions(k_Mpc, p1d_batch, divide_by_pi=True)
+plot_emulator_predictions(k_iMpc, p1d_batch, divide_by_pi=True)
 
 # %% [markdown]
 # To check the range of values of the parameters in the training set, we can do:

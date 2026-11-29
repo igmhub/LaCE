@@ -25,15 +25,15 @@ def _save(figure, save_path):
         path = Path(save_path); path.parent.mkdir(parents=True, exist_ok=True); figure.savefig(path, bbox_inches="tight")
 
 
-def plot_ratio_curves(k_Mpc: np.ndarray, ratios: Mapping[str, np.ndarray], *, ylabel: str, ax=None, save_path=None):
+def plot_ratio_curves(k_iMpc: np.ndarray, ratios: Mapping[str, np.ndarray], *, ylabel: str, ax=None, save_path=None):
     """Plot named dimensionless ratio curves against comoving wavenumber.
 
     Parameters
     ----------
-    k_Mpc : ndarray
+    k_iMpc : ndarray
         Shared comoving wavenumber grid in 1/Mpc.
     ratios : mapping of str to ndarray
-        Dimensionless curves aligned with ``k_Mpc``.
+        Dimensionless curves aligned with ``k_iMpc``.
     ylabel : str
         Vertical-axis label.
     ax : matplotlib.axes.Axes, optional
@@ -49,7 +49,7 @@ def plot_ratio_curves(k_Mpc: np.ndarray, ratios: Mapping[str, np.ndarray], *, yl
     apply_house_style()
     if ax is None: figure, ax = plt.subplots(figsize=(7, 4))
     else: figure = ax.figure
-    for label, ratio in ratios.items(): ax.plot(k_Mpc, ratio, label=label)
+    for label, ratio in ratios.items(): ax.plot(k_iMpc, ratio, label=label)
     ax.axhline(0, color="black", lw=0.8); ax.set(xscale="log", xlabel=r"$k\ [\mathrm{Mpc}^{-1}]$", ylabel=ylabel); ax.legend(); figure.tight_layout(); _save(figure, save_path)
     return figure, ax
 

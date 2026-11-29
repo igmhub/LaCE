@@ -29,8 +29,8 @@ def _save(figure: plt.Figure, save_path: str | Path | None) -> None:
 
 
 def plot_emulator_predictions(
-    k_Mpc: np.ndarray,
-    p1d_Mpc: np.ndarray,
+    k_iMpc: np.ndarray,
+    P1D_Mpc: np.ndarray,
     *,
     labels: Sequence[str] | None = None,
     ax: plt.Axes | None = None,
@@ -41,9 +41,9 @@ def plot_emulator_predictions(
 
     Parameters
     ----------
-    k_Mpc : ndarray
+    k_iMpc : ndarray
         Comoving wavenumber grid in 1/Mpc.
-    p1d_Mpc : ndarray
+    P1D_Mpc : ndarray
         One ``(nk,)`` spectrum or ``(nspectrum, nk)`` P1D array in Mpc.
     labels : sequence of str, optional
         Labels aligned with the plotted spectra.
@@ -65,10 +65,10 @@ def plot_emulator_predictions(
         If spectra do not share the supplied wavenumber length.
     """
     apply_house_style()
-    spectra = np.atleast_2d(np.asarray(p1d_Mpc, dtype=float))
-    k_Mpc = np.asarray(k_Mpc, dtype=float)
-    if spectra.shape[1] != k_Mpc.size:
-        raise ValueError("p1d_Mpc must have one value per k_Mpc")
+    spectra = np.atleast_2d(np.asarray(P1D_Mpc, dtype=float))
+    k_iMpc = np.asarray(k_iMpc, dtype=float)
+    if spectra.shape[1] != k_iMpc.size:
+        raise ValueError("P1D_Mpc must have one value per k_iMpc")
     if ax is None:
         figure, ax = plt.subplots()
     else:
@@ -76,7 +76,7 @@ def plot_emulator_predictions(
     normalization = np.pi if divide_by_pi else 1.0
     for index, spectrum in enumerate(spectra):
         label = None if labels is None else labels[index]
-        ax.plot(k_Mpc, k_Mpc * spectrum / normalization, label=label)
+        ax.plot(k_iMpc, k_iMpc * spectrum / normalization, label=label)
     ax.set(xscale="log", yscale="log", xlabel=r"$k_\parallel$ [1/Mpc]")
     ax.set_ylabel(r"$\pi^{-1} k_\parallel P_{\rm 1D}$" if divide_by_pi else r"$k_\parallel P_{\rm 1D}$")
     if labels is not None:
@@ -94,7 +94,7 @@ def plot_p1d_vs_emulator(
     Parameters
     ----------
     testing_data : sequence of mapping
-        Archive rows containing ``z``, ``k_Mpc``, ``p1d_Mpc``, and emulator
+        Archive rows containing ``z``, ``k_iMpc``, ``P1D_Mpc``, and emulator
         inputs.
     emulator : object
         Object exposing ``emulate_p1d_Mpc``.
@@ -111,8 +111,8 @@ def plot_p1d_vs_emulator(
     eligible = [entry for entry in testing_data if entry.get("z", np.inf) < 4.8 and "kF_Mpc" in entry]
     colors = plt.get_cmap("tab20")(np.linspace(0, 1, len(eligible)))
     for entry, color in zip(eligible, colors, strict=True):
-        k = np.asarray(entry["k_Mpc"])
-        power = np.asarray(entry["p1d_Mpc"])
+        k = np.asarray(entry["k_iMpc"])
+        power = np.asarray(entry["P1D_Mpc"])
         mask = (k > 0) & (k < 4)
         k = k[mask]
         true_power = PolyP1D(k, power[mask], kmin_Mpc=1e-3, kmax_Mpc=4, deg=5).P_Mpc(k)

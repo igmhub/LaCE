@@ -36,7 +36,7 @@ from lace.plotting.cosmology import plot_ratio_curves
 
 z_target = 2.33  # example target redshift for emulator parameters
 z_star = 3.0  # fixed redshift for cup1d star parameters
-k_Mpc = np.geomspace(0.1, 4.0, 100)  # comoving wavenumber [1/Mpc]
+k_iMpc = np.geomspace(0.1, 4.0, 100)  # comoving wavenumber [1/Mpc]
 kp_Mpc = 0.7  # emulator compressed-parameter pivot [1/Mpc]
 kp_kms = 0.009  # cup1d velocity-space pivot [s/km]
 changes = {"As": {"As": 2.2e-9}, "ns": {"ns": 0.96}, "nrun": {"nrun": -0.01}}
@@ -54,12 +54,12 @@ power_ratios = {}
 for name, parameters in changes.items():
     rescaled = RescaledCosmology(fiducial, parameters)
     fresh = Cosmology(cosmo_params_dict=parameters)
-    ratio = rescaled.get_linP_Mpc(z_target, k_Mpc) / fresh.get_linP_Mpc(z_target, k_Mpc)
+    ratio = rescaled.get_linP_Mpc(z_target, k_iMpc) / fresh.get_linP_Mpc(z_target, k_iMpc)
     np.testing.assert_allclose(ratio, 1.0, rtol=1e-4)
     print(f"{name}: maximum |P_rescaled/P_CAMB - 1| = {np.max(np.abs(ratio - 1)):.3g}")
     power_ratios[name] = ratio - 1
 plot_ratio_curves(
-    k_Mpc,
+    k_iMpc,
     power_ratios,
     ylabel=r"$P_\mathrm{rescaled}/P_\mathrm{CAMB}-1$",
 )
@@ -101,7 +101,7 @@ for name, parameters in changes.items():
 # not compare `_star` with `_p`: their redshifts and pivots differ.
 #
 # LaCE implements the velocity-space fit by converting its pivot to comoving
-# units using `k_Mpc = k_kms H(z)/(1+z)`, then fitting `P_Mpc`. At fixed
+# units using `k_iMpc = k_ikms H(z)/(1+z)`, then fitting `P_Mpc`. At fixed
 # redshift this gives the same dimensionless amplitude, slope, and curvature
 # as fitting `P_kms`, because the power conversion is a constant factor.
 # The code also checks the conversion factor `H(z)/(1+z)` in `km/s/Mpc` and
@@ -148,8 +148,8 @@ fiducial_conversion = fiducial.get_dkms_dMpc(z_star)
 assert not np.isclose(new_conversion, fiducial_conversion, rtol=1e-4)
 print("Velocity-to-comoving conversion ratio at z_star:", new_conversion / fiducial_conversion)
 
-new_power = fresh_background.get_linP_Mpc(z_target, k_Mpc)
-fiducial_power = fiducial.get_linP_Mpc(z_target, k_Mpc)
+new_power = fresh_background.get_linP_Mpc(z_target, k_iMpc)
+fiducial_power = fiducial.get_linP_Mpc(z_target, k_iMpc)
 assert not np.allclose(new_power, fiducial_power, rtol=1e-4)
 print("P_new/P_fid at z_target, k=0.7 1/Mpc:", fresh_background.get_linP_Mpc(z_target, np.array([kp_Mpc]))[0] / fiducial.get_linP_Mpc(z_target, np.array([kp_Mpc]))[0])
 

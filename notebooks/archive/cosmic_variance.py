@@ -80,24 +80,24 @@ def paired_axis_p1d(entries):
 
     axis_p1d = []
     axis_mean_flux = []
-    k_Mpc = None
+    k_iMpc = None
     for axis in sorted(grouped):
         phase_entries = sorted(grouped[axis], key=lambda entry: entry["ind_phase"])
         if len(phase_entries) != 2:
             raise ValueError(f"Axis {axis} does not contain both paired phases")
         first, second = phase_entries
-        k_axis = np.asarray(first["k_Mpc"])
-        if not np.array_equal(k_axis, np.asarray(second["k_Mpc"])):
+        k_axis = np.asarray(first["k_iMpc"])
+        if not np.array_equal(k_axis, np.asarray(second["k_iMpc"])):
             raise ValueError("The paired phases use different k grids")
-        if k_Mpc is None:
-            k_Mpc = k_axis
-        elif not np.array_equal(k_Mpc, k_axis):
+        if k_iMpc is None:
+            k_iMpc = k_axis
+        elif not np.array_equal(k_iMpc, k_axis):
             raise ValueError("The three axes use different k grids")
 
         mean_flux = 0.5 * (first["mF"] + second["mF"])
         p1d = (
-            first["mF"] ** 2 * np.asarray(first["p1d_Mpc"])
-            + second["mF"] ** 2 * np.asarray(second["p1d_Mpc"])
+            first["mF"] ** 2 * np.asarray(first["P1D_Mpc"])
+            + second["mF"] ** 2 * np.asarray(second["P1D_Mpc"])
         ) / (2.0 * mean_flux**2)
         axis_mean_flux.append(mean_flux)
         axis_p1d.append(p1d)
@@ -107,7 +107,7 @@ def paired_axis_p1d(entries):
     total_mean_flux = np.mean(axis_mean_flux)
     total_p1d = np.mean(axis_mean_flux[:, None] ** 2 * axis_p1d, axis=0)
     total_p1d /= total_mean_flux**2
-    return k_Mpc, axis_p1d, total_mean_flux, total_p1d
+    return k_iMpc, axis_p1d, total_mean_flux, total_p1d
 
 # %% [markdown]
 # ## Estimate the scatter
@@ -118,16 +118,16 @@ def paired_axis_p1d(entries):
 
 # %%
 z = 3.0
-central_k_Mpc, central_axis_p1d, central_mean_flux, central_p1d = paired_axis_p1d(
+central_k_iMpc, central_axis_p1d, central_mean_flux, central_p1d = paired_axis_p1d(
     select_entries("mpg_central", z=z)
 )
-seed_k_Mpc, seed_axis_p1d, seed_mean_flux, seed_p1d = paired_axis_p1d(
+seed_k_iMpc, seed_axis_p1d, seed_mean_flux, seed_p1d = paired_axis_p1d(
     select_entries("mpg_seed", z=z)
 )
-if not np.array_equal(central_k_Mpc, seed_k_Mpc):
+if not np.array_equal(central_k_iMpc, seed_k_iMpc):
     raise ValueError("Central and seed simulations use different k grids")
 
-k_Mpc = central_k_Mpc
+k_iMpc = central_k_iMpc
 all_axis_p1d = np.concatenate((central_axis_p1d, seed_axis_p1d))
 combined_mean_flux = 0.5 * (central_mean_flux + seed_mean_flux)
 combined_p1d = 0.5 * (
@@ -139,19 +139,19 @@ relative_cosmic_variance = cosmic_variance_p1d / combined_p1d
 print(f"Six paired-phase axis estimates at z={z:.1f}")
 
 # %%
-positive_k = k_Mpc > 0
+positive_k = k_iMpc > 0
 fig, axes = plt.subplots(1, 2, figsize=(12, 4))
 
 for index, p1d in enumerate(central_axis_p1d):
-    axes[0].plot(k_Mpc[positive_k], p1d[positive_k] / combined_p1d[positive_k], alpha=0.55, label=f"central axis {index}")
+    axes[0].plot(k_iMpc[positive_k], p1d[positive_k] / combined_p1d[positive_k], alpha=0.55, label=f"central axis {index}")
 for index, p1d in enumerate(seed_axis_p1d):
-    axes[0].plot(k_Mpc[positive_k], p1d[positive_k] / combined_p1d[positive_k], alpha=0.55, linestyle="--", label=f"seed axis {index}")
-axes[0].fill_between(k_Mpc[positive_k], 1 - relative_cosmic_variance[positive_k], 1 + relative_cosmic_variance[positive_k], color="0.5", alpha=0.2, label=r"$1\sigma$ scatter")
+    axes[0].plot(k_iMpc[positive_k], p1d[positive_k] / combined_p1d[positive_k], alpha=0.55, linestyle="--", label=f"seed axis {index}")
+axes[0].fill_between(k_iMpc[positive_k], 1 - relative_cosmic_variance[positive_k], 1 + relative_cosmic_variance[positive_k], color="0.5", alpha=0.2, label=r"$1\sigma$ scatter")
 axes[0].axhline(1.0, color="black", linewidth=1)
 axes[0].set(xlim=(0.0, 5.0), xlabel=r"$k_\parallel$ [Mpc$^{-1}$]", ylabel=r"$P_{1D}/\langle P_{1D}\rangle$")
 axes[0].legend(fontsize=8, ncol=2)
 
-axes[1].plot(k_Mpc[positive_k], relative_cosmic_variance[positive_k])
+axes[1].plot(k_iMpc[positive_k], relative_cosmic_variance[positive_k])
 axes[1].set(xlim=(0.0, 5.0), xlabel=r"$k_\parallel$ [Mpc$^{-1}$]", ylabel="relative cosmic-variance scatter")
 fig.tight_layout()
 

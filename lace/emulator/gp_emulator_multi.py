@@ -7,6 +7,7 @@ from scipy.optimize import curve_fit, minimize
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import Matern
 from lace.configuration import get_data_path
+from lace.conventions import canonicalize_unit_keys
 from lace.emulator.model_manifest import ModelBundleError, load_manifest, write_manifest
 
 
@@ -194,7 +195,7 @@ class GPEmulator:
             # normalization
             self.input_norm = self._load_normalization(self.normalization_path)
             self.norm_imF = interp1d(
-                self.input_norm["mF"], self.input_norm["p1d_Mpc_mF"], axis=0
+                self.input_norm["mF"], self.input_norm["P1D_Mpc_mF"], axis=0
             )
             if self.emulator_label == "CH24_mpg_gpr":
                 self.add_central = False
@@ -235,7 +236,7 @@ class GPEmulator:
             # normalization
             self.input_norm = self._load_normalization(self.normalization_path)
             self.norm_imF = interp1d(
-                self.input_norm["mF"], self.input_norm["p1d_Mpc_mF"], axis=0
+                self.input_norm["mF"], self.input_norm["P1D_Mpc_mF"], axis=0
             )
             if self.emulator_label == "CH24_nyx_gpr":
                 self.add_central = False
@@ -314,7 +315,7 @@ class GPEmulator:
                 "configure a data_path containing ff_mpgcen.npy."
             )
         try:
-            return np.load(path, allow_pickle=True).item()
+            return canonicalize_unit_keys(np.load(path, allow_pickle=True).item())
         except PermissionError as error:
             raise PermissionError(f"Cannot read normalization file {path}") from error
         except (OSError, ValueError, EOFError, pickle.UnpicklingError) as error:
@@ -344,7 +345,7 @@ class GPEmulator:
         metadata["bin_mF_bot"] = self.bin_mF_bot
         metadata["bin_mF_top"] = self.bin_mF_top
         if self.emu_type == "gkbin":
-            metadata["k_Mpc_emu"] = self.k_Mpc_emu
+            metadata["k_iMpc_emu"] = self.k_iMpc_emu
         np.save(self.path_save_meta, metadata)
         files = [Path(self.path_save_meta)] + [
             Path(self.folder_save) / ("n" + str(ii) + "_" + self.label)
@@ -371,7 +372,9 @@ class GPEmulator:
         if not path_meta.is_file():
             raise FileNotFoundError(f"Model metadata is missing: {path_meta}. Restore a complete trusted model bundle.")
         try:
-            metadata = np.load(path_meta, allow_pickle=True).item()
+            metadata = canonicalize_unit_keys(
+                np.load(path_meta, allow_pickle=True).item()
+            )
         except PermissionError as error:
             raise PermissionError(f"Cannot read model metadata {path_meta}") from error
         except (OSError, ValueError, EOFError, pickle.UnpicklingError) as error:
@@ -388,7 +391,7 @@ class GPEmulator:
         self.bin_mF_top = metadata["bin_mF_top"]
         n_emus = metadata["n_emus"]
         if self.emu_type == "gkbin":
-            self.k_Mpc_emu = metadata["k_Mpc_emu"]
+            self.k_iMpc_emu = metadata["k_iMpc_emu"]
 
         # load emulator
         self.gp = []
@@ -466,35 +469,35 @@ class GPEmulator:
         Parameters
         ----------
         training_data : sequence of mapping
-            Entries containing ``k_Mpc``, ``p1d_Mpc``, and mean flux.
+            Entries containing ``k_iMpc``, ``P1D_Mpc``, and mean flux.
 
         Returns
         -------
         ndarray
             Five sigmoid coefficients for ``gpolyfit`` or normalized P1D values
-            on ``k_Mpc_emu`` for ``gkbin``.
+            on ``k_iMpc_emu`` for ``gkbin``.
         """
 
         if self.emu_type == "gpolyfit":
             store_fit = np.zeros((len(training_data), self.ndeg))
         elif self.emu_type == "gkbin":
-            self.k_Mpc_emu = np.logspace(
+            self.k_iMpc_emu = np.logspace(
                 np.log10(self.kmin_Mpc), np.log10(self.kmax_Mpc), 50
             )
-            kpoly = self.k_Mpc_emu / self.kmax_Mpc
+            kpoly = self.k_iMpc_emu / self.kmax_Mpc
 
-            store_fit = np.zeros((len(training_data), self.k_Mpc_emu.shape[0]))
+            store_fit = np.zeros((len(training_data), self.k_iMpc_emu.shape[0]))
 
         for ii, entry in enumerate(training_data):
-            ind_k = (entry["k_Mpc"] > 0) & (entry["k_Mpc"] < self.kmax_Mpc)
-            k_Mpc = entry["k_Mpc"][ind_k]
-            k_fit = k_Mpc / self.kmax_Mpc
+            ind_k = (entry["k_iMpc"] > 0) & (entry["k_iMpc"] < self.kmax_Mpc)
+            k_iMpc = entry["k_iMpc"][ind_k]
+            k_fit = k_iMpc / self.kmax_Mpc
 
             norm = np.interp(
-                k_Mpc, self.input_norm["k_Mpc"], self.norm_imF(entry["mF"])
+                k_iMpc, self.input_norm["k_iMpc"], self.norm_imF(entry["mF"])
             )
 
-            y2fit = np.log(entry["p1d_Mpc"][ind_k] / norm)
+            y2fit = np.log(entry["P1D_Mpc"][ind_k] / norm)
             par_fit, _ = curve_fit(self.func_poly, k_fit, y2fit)
 
             if self.emu_type == "gpolyfit":
@@ -725,14 +728,14 @@ class GPEmulator:
             ]
         )
 
-    def emulate_p1d_Mpc(self, model, k_Mpc, verbose=False, return_coeff=False):
+    def emulate_p1d_Mpc(self, model, k_iMpc, verbose=False, return_coeff=False):
         """Evaluate emulated one-dimensional flux power in comoving units.
 
         Parameters
         ----------
         model : mapping
             Scalar or columnar emulator parameter inputs.
-        k_Mpc : array-like
+        k_iMpc : array-like
             One shared ``(nk,)`` grid or per-row ``(nrow, nk)`` grids in 1/Mpc.
         verbose : bool, default=False
             Warn when requested wavenumbers exceed the training interval.
@@ -751,41 +754,41 @@ class GPEmulator:
                 raise ValueError(f"{param} not in input model")
 
         if verbose:
-            if np.max(k_Mpc) > self.kmax_Mpc:
+            if np.max(k_iMpc) > self.kmax_Mpc:
                 warn(
                     f"Some of the requested k's are higher than the maximum training value k={self.kmax_Mpc}",
                 )
-            elif np.min(k_Mpc) < self.kmin_Mpc:
+            elif np.min(k_iMpc) < self.kmin_Mpc:
                 warn(
                     f"Some of the requested k's are lower than the minimum training value k={self.kmin_Mpc}"
                 )
 
         _, length = self._prepare_model_input(model)
-        k_Mpc = np.asarray(k_Mpc)
-        if k_Mpc.ndim == 1:
-            k_Mpc = np.repeat(k_Mpc[None, :], length, axis=0)
-        elif k_Mpc.ndim != 2 or k_Mpc.shape[0] != length:
-            raise ValueError(f"k_Mpc must be one-dimensional or have {length} rows; got shape {k_Mpc.shape}")
+        k_iMpc = np.asarray(k_iMpc)
+        if k_iMpc.ndim == 1:
+            k_iMpc = np.repeat(k_iMpc[None, :], length, axis=0)
+        elif k_iMpc.ndim != 2 or k_iMpc.shape[0] != length:
+            raise ValueError(f"k_iMpc must be one-dimensional or have {length} rows; got shape {k_iMpc.shape}")
 
         # get raw prediction from GP object
         gp_pred = self.predict(model)
 
-        p1d = np.zeros((gp_pred.shape[0], k_Mpc.shape[1]))
+        p1d = np.zeros((gp_pred.shape[0], k_iMpc.shape[1]))
 
         for ii in range(gp_pred.shape[0]):
             mF_values = np.asarray(model["mF"])
             mF = mF_values.item() if mF_values.ndim == 0 else mF_values[ii]
 
             norm = np.interp(
-                k_Mpc[ii], self.input_norm["k_Mpc"], self.norm_imF(mF)
+                k_iMpc[ii], self.input_norm["k_iMpc"], self.norm_imF(mF)
             )
 
             if self.emu_type == "gpolyfit":
                 p1d_unorm = self.func_poly(
-                    k_Mpc[ii] / self.kmax_Mpc, *gp_pred[ii]
+                    k_iMpc[ii] / self.kmax_Mpc, *gp_pred[ii]
                 )
             elif self.emu_type == "gkbin":
-                p1d_unorm = np.interp(k_Mpc[ii], self.k_Mpc_emu, gp_pred[ii])
+                p1d_unorm = np.interp(k_iMpc[ii], self.k_iMpc_emu, gp_pred[ii])
 
             p1d[ii] = np.exp(p1d_unorm) * norm
 

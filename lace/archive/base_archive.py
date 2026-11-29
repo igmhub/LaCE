@@ -87,11 +87,11 @@ class BaseArchive(object):
             "star_params",
         ]
 
-        keys_spe = ["p1d_Mpc"]
+        keys_spe = ["P1D_Mpc"]
         if self.also_P3D:
-            keys_spe.append("k3d_Mpc")
+            keys_spe.append("k3d_iMpc")
             keys_spe.append("mu3d")
-            keys_spe.append("p3d_Mpc")
+            keys_spe.append("P3D_Mpc")
 
         # get number of phases and axes
         n_phases = np.unique(self.ind_phase).shape[0]
@@ -189,7 +189,7 @@ class BaseArchive(object):
                     mean = 0
 
                 for imerge in range(len(ind_merge)):
-                    if (key == "p1d_Mpc") | (key == "p3d_Mpc"):
+                    if (key == "P1D_Mpc") | (key == "P3D_Mpc"):
                         mean += (
                             self.data[ind_merge[imerge]][key]
                             * self.data[ind_merge[imerge]]["mF"] ** 2
@@ -197,7 +197,7 @@ class BaseArchive(object):
                     else:
                         mean += self.data[ind_merge[imerge]][key]
 
-                if (key == "p1d_Mpc") | (key == "p3d_Mpc"):
+                if (key == "P1D_Mpc") | (key == "P3D_Mpc"):
                     dict_av[key] = mean / dict_av["mF"] ** 2 / len(ind_merge)
                 else:
                     dict_av[key] = mean / len(ind_merge)
@@ -363,7 +363,7 @@ class BaseArchive(object):
         ## put training points here
         training_data = []
 
-        key_power = ["k_Mpc", "p1d_Mpc"]
+        key_power = ["k_iMpc", "P1D_Mpc"]
         for operation in operations:
             if operation == "individual":
                 arch_av = self.data
@@ -530,7 +530,7 @@ class BaseArchive(object):
             average="both", drop_axis=drop_axis
         )
 
-        key_power = ["k_Mpc", "p1d_Mpc"]
+        key_power = ["k_iMpc", "P1D_Mpc"]
         for ii in range(len(arch_av)):
             list_keys = list(arch_av[ii].keys())
             mask = (

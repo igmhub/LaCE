@@ -5,6 +5,7 @@ import warnings
 from pathlib import Path
 
 from lace.configuration import get_data_path
+from lace.conventions import canonicalize_unit_keys
 
 # Canonical redshifts of the MP-Gadget simulation archive.
 MPG_SIM_REDSHIFTS = np.arange(2.0, 4.6, 0.25)
@@ -234,14 +235,15 @@ class GadgetArchive(BaseArchive):
             + "/"
         )
 
+        # on-disk JSON key -> archive key (the JSON files keep legacy names)
         self.key_conv = {
             "mF": "mF",
             "sim_T0": "T0",
             "sim_gamma": "gamma",
             "sim_sigT_Mpc": "sigT_Mpc",
             "kF_Mpc": "kF_Mpc",
-            "k_Mpc": "k_Mpc",
-            "p1d_Mpc": "p1d_Mpc",
+            "k_Mpc": "k_iMpc",
+            "p1d_Mpc": "P1D_Mpc",
             "scale_tau": "val_scaling",
         }
 
@@ -386,7 +388,9 @@ class GadgetArchive(BaseArchive):
                     compute_linP_params = True
                 else:
                     cosmo_params = file_cosmo[sim_label]["cosmo_params"]
-                    linP_params = file_cosmo[sim_label]["linP_params"]
+                    linP_params = canonicalize_unit_keys(
+                        file_cosmo[sim_label]["linP_params"]
+                    )
                     star_params = file_cosmo[sim_label]["star_params"]
 
         if compute_linP_params == True:
@@ -420,18 +424,18 @@ class GadgetArchive(BaseArchive):
             # compute linear power parameters (in kms units)
             star_params = sim_cosmo.get_linP_kms_params(self.z_star, self.kp_kms)
             # compute conversion from Mpc to km/s using cosmology
-            dkms_dMpc_zs = sim_cosmo.get_dkms_dMpc(np.array(zs))
+            dkms_diMpc_zs = sim_cosmo.get_dkms_dMpc(np.array(zs))
 
             linP_params = {}
             linP_params["kp_Mpc"] = self.kp_Mpc
-            labels = ["z", "dkms_dMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
+            labels = ["z", "dkms_diMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
             for lab in labels:
                 linP_params[lab] = np.zeros(zs.shape[0])
                 for ii in range(zs.shape[0]):
                     if lab == "z":
                         linP_params[lab][ii] = zs[ii]
-                    elif lab == "dkms_dMpc":
-                        linP_params[lab][ii] = dkms_dMpc_zs[ii]
+                    elif lab == "dkms_diMpc":
+                        linP_params[lab][ii] = dkms_diMpc_zs[ii]
                     else:
                         linP_params[lab][ii] = linP_zs[ii][lab]
 
@@ -705,7 +709,7 @@ class GadgetArchive(BaseArchive):
             return False
         if self.kp_Mpc is None:
             self.kp_Mpc = payload["kp_Mpc"]
-        self.data = payload["data"]
+        self.data = [canonicalize_unit_keys(entry) for entry in payload["data"]]
         self.cube_data = payload["cube_data"]
         if self.cube_data is not None:
             self.nsamples = self.cube_data["nsamples"]
@@ -834,10 +838,10 @@ class GadgetArchive(BaseArchive):
                                     sim_data[key_out] = temp_param[key_in]
 
                                 if self.also_P3D:
-                                    sim_data["p3d_Mpc"] = np.array(
+                                    sim_data["P3D_Mpc"] = np.array(
                                         temp_data["p3d_data"]["p3d_Mpc"]
                                     )
-                                    sim_data["k3d_Mpc"] = np.array(
+                                    sim_data["k3d_iMpc"] = np.array(
                                         temp_data["p3d_data"]["k_Mpc"]
                                     )
                                     sim_data["mu3d"] = np.array(

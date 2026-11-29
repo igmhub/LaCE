@@ -25,10 +25,10 @@ def test_default_cosmology_growth_and_linear_power():
         cosmo.get_growth_rate(REDSHIFT), 0.9679356280449923, rtol=1.0e-6
     )
 
-    k_Mpc = np.array([0.1, 0.7, 1.0])
+    k_iMpc = np.array([0.1, 0.7, 1.0])
     expected_linear_power = np.array([1529.1302892587607, 29.59988149397743, 12.833450310960972])
     np.testing.assert_allclose(
-        cosmo.get_linP_Mpc(z=REDSHIFT, k_Mpc=k_Mpc),
+        cosmo.get_linP_Mpc(z=REDSHIFT, k_iMpc=k_iMpc),
         expected_linear_power,
         rtol=1.0e-6,
     )

@@ -47,8 +47,8 @@ Nyx users must configure their external data path as described in
    testing = archive.get_testing_data("mpg_central")
 
 Each snapshot is a mapping containing redshift, cosmology, IGM state, and its
-measured P1D. Archive files retain historical keys such as ``k_Mpc`` and
-``p1d_Mpc``; new prediction APIs use ``k_iMpc`` and ``P1D_Mpc``.
+measured P1D under the keys ``k_iMpc`` and ``P1D_Mpc``. Historical files
+with keys such as ``k_Mpc`` and ``p1d_Mpc`` are translated when loaded.
 
 2. Load a production emulator
 -----------------------------
@@ -114,5 +114,6 @@ until the downstream likelihood explicitly combines them.
 LaCE returns a comoving ``P1D_Mpc``. cup1d converts it to
 ``P1D_kms``, applies contaminants and systematics, and compares it with
 data. ForestFlow instead predicts Arinyo coefficients before constructing P3D
-and P1D. See :doc:`tutorials` for executable examples and
-:doc:`conventions` for units and array contracts.
+and P1D. :doc:`emulators` lists what LaCE provides to the cup1d likelihood.
+See :doc:`tutorials` for executable examples and :doc:`conventions` for units
+and array contracts.

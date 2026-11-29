@@ -120,7 +120,7 @@ class EmulatorPrecisionPlotter:
         self.emulator_label = emulator_label
 
     @staticmethod
-    def _smooth_power(emulator: Any, entry: dict[str, Any], k_Mpc: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    def _smooth_power(emulator: Any, entry: dict[str, Any], k_iMpc: np.ndarray, mask: np.ndarray) -> np.ndarray:
         """Fit the emulator's normalized polynomial smoothing model.
 
         Parameters
@@ -129,24 +129,24 @@ class EmulatorPrecisionPlotter:
             Emulator providing normalization and polynomial basis attributes.
         entry : mapping
             Archive row with P1D in Mpc and mean flux.
-        k_Mpc : ndarray
+        k_iMpc : ndarray
             Retained comoving grid in 1/Mpc.
         mask : ndarray of bool
-            Indices mapping ``k_Mpc`` back to the original P1D grid.
+            Indices mapping ``k_iMpc`` back to the original P1D grid.
 
         Returns
         -------
         ndarray
-            Smoothed P1D in Mpc on ``k_Mpc``.
+            Smoothed P1D in Mpc on ``k_iMpc``.
         """
         normalization = np.interp(
-            k_Mpc, emulator.input_norm["k_Mpc"], emulator.norm_imF(entry["mF"])
+            k_iMpc, emulator.input_norm["k_iMpc"], emulator.norm_imF(entry["mF"])
         )
-        log_power = np.log(np.asarray(entry["p1d_Mpc"])[mask] / normalization)
+        log_power = np.log(np.asarray(entry["P1D_Mpc"])[mask] / normalization)
         fitted_parameters, _ = curve_fit(
-            emulator.func_poly, k_Mpc / emulator.kmax_Mpc, log_power
+            emulator.func_poly, k_iMpc / emulator.kmax_Mpc, log_power
         )
-        return normalization * np.exp(emulator.func_poly(k_Mpc / emulator.kmax_Mpc, *fitted_parameters))
+        return normalization * np.exp(emulator.func_poly(k_iMpc / emulator.kmax_Mpc, *fitted_parameters))
 
     @staticmethod
     def _k_grid(data: Sequence[dict[str, Any]], kmax_Mpc: float) -> tuple[np.ndarray, np.ndarray]:
@@ -155,7 +155,7 @@ class EmulatorPrecisionPlotter:
         Returns the retained grid in 1/Mpc and its Boolean mask on the first
         archive entry's native grid.
         """
-        raw_k = np.asarray(data[0]["k_Mpc"])
+        raw_k = np.asarray(data[0]["k_iMpc"])
         mask = (raw_k > 0) & (raw_k < kmax_Mpc)
         return raw_k[mask], mask
 
@@ -177,10 +177,10 @@ class EmulatorPrecisionPlotter:
         Returns
         -------
         dict
-            Retained ``k_Mpc``, redshifts, and a ``(nz, nk)`` fractional array
+            Retained ``k_iMpc``, redshifts, and a ``(nz, nk)`` fractional array
             defined as ``P1D_smooth / P1D_emulator - 1``.
         """
-        k_Mpc, mask = self._k_grid(testing_data, kmax_Mpc)
+        k_iMpc, mask = self._k_grid(testing_data, kmax_Mpc)
         redshifts, differences = [], []
         for entry in testing_data:
             missing_parameters = [
@@ -191,14 +191,14 @@ class EmulatorPrecisionPlotter:
                     f"Testing data at z={entry['z']:.3f} lack {missing_parameters}. "
                     "Prepare them with complete_igm_parameters before plotting."
                 )
-            emulator_power = np.asarray(self.emulator.emulate_p1d_Mpc(entry, k_Mpc)).reshape(-1, k_Mpc.size)[0]
+            emulator_power = np.asarray(self.emulator.emulate_p1d_Mpc(entry, k_iMpc)).reshape(-1, k_iMpc.size)[0]
             if not np.all(np.isfinite(emulator_power)) or np.any(emulator_power == 0):
                 continue
-            smooth_power = self._smooth_power(self.emulator, entry, k_Mpc, mask)
+            smooth_power = self._smooth_power(self.emulator, entry, k_iMpc, mask)
             redshifts.append(entry["z"])
             differences.append(smooth_power / emulator_power - 1.0)
         return {
-            "k_Mpc": k_Mpc,
+            "k_iMpc": k_iMpc,
             "redshift": np.asarray(redshifts),
             "relative_difference": np.asarray(differences),
             "relative_difference_definition": "P1D_smooth / P1D_emulator - 1",
@@ -230,18 +230,18 @@ class EmulatorPrecisionPlotter:
         ValueError
             If no valid training row is available.
         """
-        k_Mpc, mask = self._k_grid(training_data, kmax_Mpc)
+        k_iMpc, mask = self._k_grid(training_data, kmax_Mpc)
         differences = []
         for entry in training_data:
             if not np.isfinite(entry.get("kF_Mpc", np.nan)):
                 continue
-            smooth_power = self._smooth_power(self.emulator, entry.copy(), k_Mpc, mask)
-            differences.append(np.asarray(entry["p1d_Mpc"])[mask] / smooth_power - 1.0)
+            smooth_power = self._smooth_power(self.emulator, entry.copy(), k_iMpc, mask)
+            differences.append(np.asarray(entry["P1D_Mpc"])[mask] / smooth_power - 1.0)
         if not differences:
             raise ValueError("No valid training samples were available for smoothing precision.")
         levels = np.array([5, 16, 84, 95])
         return {
-            "k_Mpc": k_Mpc,
+            "k_iMpc": k_iMpc,
             "percentile_levels": levels,
             "relative_difference_percentiles": np.percentile(differences, levels, axis=0),
             "relative_difference_definition": "P1D_simulation / P1D_smooth - 1",
@@ -280,7 +280,7 @@ class EmulatorPrecisionPlotter:
             raise ValueError("archive and emulator_label are required for leave-one-out precision.")
         prefix = testing_prefix or ("nyx" if self.emulator_label.startswith("CH24_nyx") else "mpg")
         first_data = self.archive.get_testing_data(f"{prefix}_0")
-        k_Mpc, mask = self._k_grid(first_data, self.emulator.kmax_Mpc)
+        k_iMpc, mask = self._k_grid(first_data, self.emulator.kmax_Mpc)
         redshifts = np.asarray(self.archive.list_sim_redshifts)
         differences = []
         for simulation in self.archive.list_sim_cube:
@@ -301,16 +301,16 @@ class EmulatorPrecisionPlotter:
                 if not np.any(np.abs(redshifts - entry["z"]) < 0.05):
                     continue
                 local_entry = entry.copy()
-                emulator_power = np.asarray(left_out_emulator.emulate_p1d_Mpc(local_entry, k_Mpc)).reshape(-1, k_Mpc.size)[0]
+                emulator_power = np.asarray(left_out_emulator.emulate_p1d_Mpc(local_entry, k_iMpc)).reshape(-1, k_iMpc.size)[0]
                 if not np.all(np.isfinite(emulator_power)) or np.any(emulator_power == 0):
                     continue
-                smooth_power = self._smooth_power(left_out_emulator, local_entry, k_Mpc, mask)
+                smooth_power = self._smooth_power(left_out_emulator, local_entry, k_iMpc, mask)
                 differences.append(emulator_power / smooth_power - 1.0)
         if not differences:
             raise ValueError("No valid leave-one-out samples were available.")
         levels = np.array([5, 16, 84, 95])
         return {
-            "k_Mpc": k_Mpc,
+            "k_iMpc": k_iMpc,
             "percentile_levels": levels,
             "relative_difference_percentiles": np.percentile(differences, levels, axis=0),
             "relative_difference_definition": "P1D_emulator / P1D_smooth - 1",
@@ -356,7 +356,7 @@ class EmulatorPrecisionPlotter:
         else:
             figure = ax.figure
         for redshift, difference in zip(plot_data["redshift"], plot_data["relative_difference"], strict=True):
-            ax.plot(plot_data["k_Mpc"], difference, lw=2, label=rf"$z={redshift:.2f}$")
+            ax.plot(plot_data["k_iMpc"], difference, lw=2, label=rf"$z={redshift:.2f}$")
         self._finalize(ax, fontsize=fontsize, ylabel=r"$P_\mathrm{1D}^\mathrm{smooth}/P_\mathrm{1D}^\mathrm{emu}-1$", xlim=(0.08, kmax_Mpc), legend_kwargs={"loc": "upper left", "fontsize": fontsize - 5, "ncol": 3})
         self._save_zenodo(plot_data, save_zenodo=save_zenodo, zenodo_filename=zenodo_filename, zenodo_directory=zenodo_directory)
         return figure, ax, plot_data
@@ -368,9 +368,9 @@ class EmulatorPrecisionPlotter:
         else:
             figure = ax.figure
         percentiles = plot_data["relative_difference_percentiles"]
-        k_Mpc = plot_data["k_Mpc"]
-        ax.fill_between(k_Mpc, percentiles[0], percentiles[-1], label="5-95th percentiles", color="C1", alpha=0.4)
-        ax.fill_between(k_Mpc, percentiles[1], percentiles[2], label="16-84th percentiles", color="C0", alpha=0.4)
+        k_iMpc = plot_data["k_iMpc"]
+        ax.fill_between(k_iMpc, percentiles[0], percentiles[-1], label="5-95th percentiles", color="C1", alpha=0.4)
+        ax.fill_between(k_iMpc, percentiles[1], percentiles[2], label="16-84th percentiles", color="C0", alpha=0.4)
         self._finalize(ax, fontsize=fontsize, ylabel=ylabel, xlim=xlim, legend_kwargs={"fontsize": fontsize - 2, "ncol": 1})
         self._save_zenodo(plot_data, save_zenodo=save_zenodo, zenodo_filename=zenodo_filename, zenodo_directory=zenodo_directory)
         return figure, ax, plot_data

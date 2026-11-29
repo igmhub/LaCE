@@ -5,6 +5,7 @@ from pathlib import Path
 
 from lace.cosmo.thermal_broadening import thermal_broadening_kms
 from lace.configuration import get_nyx_path
+from lace.conventions import canonicalize_unit_keys
 from lace.archive.base_archive import BaseArchive
 
 
@@ -305,7 +306,9 @@ class NyxArchive(BaseArchive):
                     compute_linP_params = True
                 else:
                     cosmo_params = file_cosmo[isim]["cosmo_params"]
-                    linP_params = file_cosmo[isim]["linP_params"]
+                    linP_params = canonicalize_unit_keys(
+                        file_cosmo[isim]["linP_params"]
+                    )
                     star_params = file_cosmo[isim]["star_params"]
 
         if compute_linP_params == True:
@@ -349,18 +352,18 @@ class NyxArchive(BaseArchive):
             star_params = sim_cosmo.get_linP_kms_params(self.z_star, self.kp_kms)
             zs = np.array(self.list_sim_redshifts)
             # compute conversion from Mpc to km/s using cosmology
-            dkms_dMpc_zs = sim_cosmo.get_dkms_dMpc(zs)
+            dkms_diMpc_zs = sim_cosmo.get_dkms_dMpc(zs)
 
             linP_params = {}
             linP_params["kp_Mpc"] = self.kp_Mpc
-            labels = ["z", "dkms_dMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
+            labels = ["z", "dkms_diMpc", "Delta2_p", "n_p", "alpha_p", "f_p"]
             for lab in labels:
                 linP_params[lab] = np.zeros(zs.shape[0])
                 for ii in range(zs.shape[0]):
                     if lab == "z":
                         linP_params[lab][ii] = zs[ii]
-                    elif lab == "dkms_dMpc":
-                        linP_params[lab][ii] = dkms_dMpc_zs[ii]
+                    elif lab == "dkms_diMpc":
+                        linP_params[lab][ii] = dkms_diMpc_zs[ii]
                     else:
                         linP_params[lab][ii] = linP_zs[ii][lab]
 
@@ -455,7 +458,7 @@ class NyxArchive(BaseArchive):
             return False
         if self.kp_Mpc is None:
             self.kp_Mpc = payload["kp_Mpc"]
-        self.data = payload["data"]
+        self.data = [canonicalize_unit_keys(entry) for entry in payload["data"]]
         self.file_cosmo = (
             self._resolve_nyx_file(nyx_file).parent
             / f"nyx_emu_cosmo_models_Nyx_{self.nyx_version}.npy"
@@ -596,7 +599,7 @@ class NyxArchive(BaseArchive):
                         if "T0" in _arch.keys():
                             sigma_T_kms = thermal_broadening_kms(_arch["T0"])
                             _arch["sigT_Mpc"] = (
-                                sigma_T_kms / linP_params["dkms_dMpc"][ind_z]
+                                sigma_T_kms / linP_params["dkms_diMpc"][ind_z]
                             )
                         else:
                             _arch["sigT_Mpc"] = np.nan
@@ -618,18 +621,18 @@ class NyxArchive(BaseArchive):
                         ## store P1D and P3D measurements (if available)
                         _data = ff[isim][iz][iscaling]["individual_axes"][iaxis]
                         p1d = np.array(_data["1d power"])
-                        _arch["k_Mpc"] = p1d["k"]
-                        _arch["p1d_Mpc"] = p1d["Pk1d"]
+                        _arch["k_iMpc"] = p1d["k"]
+                        _arch["P1D_Mpc"] = p1d["Pk1d"]
                         if "3d power kmu" in _data:
                             if "fine binning" in _data["3d power kmu"]:
                                 p3d = np.array(_data["3d power kmu"]["fine binning"])
-                                _arch["k3d_Mpc"] = p3d["k"].reshape(
+                                _arch["k3d_iMpc"] = p3d["k"].reshape(
                                     self.kbins, self.mubins
                                 )
                                 _arch["mu3d"] = p3d["mu"].reshape(
                                     self.kbins, self.mubins
                                 )
-                                _arch["p3d_Mpc"] = p3d["Pkmu"].reshape(
+                                _arch["P3D_Mpc"] = p3d["Pkmu"].reshape(
                                     self.kbins, self.mubins
                                 )
                         self.data.append(_arch)
