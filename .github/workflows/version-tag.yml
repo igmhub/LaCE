@@ -1,0 +1,57 @@
+# Tag every push to main with the next version (vMAJOR.MINOR.PATCH); the
+# package version is read from the tags by setuptools-scm.
+#   - default: next patch (v0.3.5 -> v0.3.6)
+#   - merged pull request with the label "minor": next minor (v0.3.5 -> v0.4.0)
+#   - major versions (v1.0.0, ...) are tagged by hand
+# Needs a starting tag pushed by hand (e.g. v0.1.0).
+name: version tag
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write       # push the tag
+  pull-requests: read   # read the labels of the merged pull request
+
+concurrency:
+  group: version-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag the next version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
+          if [ -z "$latest" ]; then
+            echo "No vX.Y.Z tag yet: push a starting tag by hand (e.g. v0.1.0)."
+            exit 0
+          fi
+          if git tag --points-at HEAD | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "This commit is already tagged."
+            exit 0
+          fi
+          # labels of the pull request(s) this commit was merged from (none for a direct push)
+          labels=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" \
+                     --jq '.[].labels[].name' 2>/dev/null || true)
+          IFS=. read -r major minor patch <<< "${latest#v}"
+          if printf '%s\n' "$labels" | grep -qx 'minor'; then
+            minor=$((minor + 1)); patch=0
+          else
+            patch=$((patch + 1))
+          fi
+          next="v${major}.${minor}.${patch}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$next" -m "$next (after $latest)"
+          git push origin "$next"
+          echo "Tagged $next (previous $latest)."

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0", "setuptools-scm>=8"]
+requires = ["setuptools>=68", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -59,6 +59,12 @@ testpaths = ["tests"]
 [project.scripts]
 set_nyx_path = "lace.configuration.cli:set_nyx_path_command"
 
+
+[tool.setuptools_scm]
+# version from git: on a tag vX.Y.Z exactly X.Y.Z; N commits after it
+# X.Y.(Z+1).devN+g<hash> (".dYYYYMMDD" with uncommitted changes)
+version_file = "lace/_version.py"
+fallback_version = "0.0.0"
 
 [tool.setuptools.packages.find]
 include = ["lace","lace.*"]
