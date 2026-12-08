@@ -8,7 +8,7 @@
   - `get_sigma8(z, species="bcnu")`, `get_growth_rate(z)`, `get_H0()`, `get_h()`.
   - Static batch helpers: `get_dkms_dMpc_for_cosmologies`, `get_linP_Mpc_params_for_cosmologies`, `get_linP_kms_params_for_cosmologies` (list of cosmologies → arrays shaped (ncosmo, nz)).
 - `cosmology.py` — `Cosmology(cosmo_params_dict=None, cosmo_label=None, camb_kmax_Mpc=200.0)`: CAMB-backed implementation; `Cosmology.from_dict(params)`; `get_CAMBdata()`, `get_background_params()`, `get_background_changes(params)`, `same_background(params)`, `get_primordial_params()`, `get_mnu()`, `print_info()`.
-- `rescale_cosmology.py` — `RescaledCosmology(fid_cosmo, new_params_dict)`: fiducial P(k) × primordial ratio; `IncompatibleBackgroundError`; `get_linP_Mpc_scaling(k_iMpc)`.
+- `rescale_cosmology.py` — `RescaledCosmology(fid_cosmo, new_params_dict)`: fiducial P(k) × primordial ratio; `IncompatibleBackgroundError`; `get_linP_Mpc_scaling(k_iMpc)`; inverse map (fixed background, closed form): `RescaledCosmology.primordial_for_linP_Mpc_params(fid_cosmo, z, kp_Mpc, Delta2_p, n_p, alpha_p=None)` -> `{As, ns, nrun}`, `RescaledCosmology.from_linP_Mpc_params(...)` -> cosmology.
 - `parameters.py` — `normalize_cosmology_params` (aliases), `CAMB_PARAMETERS`, `COSMOLOGY_PARAMETERS`, `THETA_PARAMETERS`.
 - `labeled_cosmologies.py` — `get_cosmo_params_dict_from_label(label)`, `get_sim_suite_cosmologies("mpg"|"nyx")`, `COSMOLOGY_LABELS`, `DEPRECATED_LABELS`, `DEFAULT_NYX_VERSION`.
 - `thermal_broadening.py` — `thermal_broadening_kms(T_0)` = 9.1·sqrt(T0/1e4) km/s; inverse `T0_from_broadening_kms`.

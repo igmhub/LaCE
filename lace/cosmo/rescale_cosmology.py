@@ -190,6 +190,71 @@ class RescaledCosmology(base_cosmology.BaseCosmology):
             "alpha_p": fiducial["alpha_p"] + 2.0 * quad,
         }
 
+    @staticmethod
+    def primordial_for_linP_Mpc_params(
+        fid_cosmo, z, kp_Mpc, Delta2_p, n_p, alpha_p=None, species="bc"
+    ):
+        """Primordial parameters giving target linear-power parameters.
+
+        Exact inverse of :meth:`get_linP_Mpc_params` on the background of
+        ``fid_cosmo`` (only ``As``, ``ns`` and ``nrun`` change; ``nrunrun``
+        stays at its fiducial value).
+
+        Parameters
+        ----------
+        fid_cosmo : BaseCosmology
+            Cosmology providing the background and transfer function (CAMB
+            primordial pivot 0.05 1/Mpc).
+        z : float
+            Redshift of the targets.
+        kp_Mpc : float
+            Pivot of the targets in 1/Mpc (the emulator ``kp_Mpc``).
+        Delta2_p, n_p : float
+            Target amplitude and slope of the linear power at ``kp_Mpc``.
+        alpha_p : float, optional
+            Target running; by default ``nrun`` stays at its fiducial value.
+        species : {'bc', 'bcnu'}, default='bc'
+            Transfer-function species of the targets.
+
+        Returns
+        -------
+        dict
+            ``As``, ``ns`` and ``nrun`` for ``RescaledCosmology(fid_cosmo, ...)``.
+
+        Notes
+        -----
+        With ``L = ln(kp / k_s)`` the rescaling adds ``a + b L + c L**2`` to
+        the fitted ``ln Delta2_p``, ``b + 2 c L`` to ``n_p`` and ``2 c`` to
+        ``alpha_p`` (``a = ln As/As_fid``, ``b = ns - ns_fid``,
+        ``c = (nrun - nrun_fid) / 2``), which inverts in closed form.
+        """
+        fiducial = fid_cosmo.get_linP_Mpc_params(z, kp_Mpc, species=species)
+        fid_params = fid_cosmo.get_primordial_params()
+        k_s = fid_cosmo.CAMBparams.InitPower.pivot_scalar
+        ell = np.log(kp_Mpc / k_s)
+        c = 0.0 if alpha_p is None else 0.5 * (alpha_p - fiducial["alpha_p"])
+        b = n_p - fiducial["n_p"] - 2.0 * c * ell
+        a = np.log(Delta2_p / fiducial["Delta2_p"]) - b * ell - c * ell**2
+        return {
+            "As": float(fid_params["As"] * np.exp(a)),
+            "ns": float(fid_params["ns"] + b),
+            "nrun": float(fid_params["nrun"] + 2.0 * c),
+        }
+
+    @classmethod
+    def from_linP_Mpc_params(
+        cls, fid_cosmo, z, kp_Mpc, Delta2_p, n_p, alpha_p=None, species="bc"
+    ):
+        """Rescaled cosmology with target linear-power parameters at ``z``.
+
+        See :meth:`primordial_for_linP_Mpc_params`; the background is that of
+        ``fid_cosmo``.
+        """
+        params = cls.primordial_for_linP_Mpc_params(
+            fid_cosmo, z, kp_Mpc, Delta2_p, n_p, alpha_p=alpha_p, species=species
+        )
+        return cls(fid_cosmo, params)
+
     def get_linP_Mpc_scaling(self, k_iMpc):
         """Compute the multiplicative primordial-power correction.
 
