@@ -48,4 +48,4 @@ python -m pip install -e ".[test]"
 pytest -q
 ```
 
-Start with the relevant `tests/test_configuration.py`, `test_conventions.py`, `test_cosmology.py`, `test_rescaled_cosmology.py`, `test_gadget_archive.py`, `test_emulator.py`, or `test_model_manifest.py`. Some archive/emulator tests need configured model/data assets; inspect failures and skips rather than substituting models. For changed cosmology/emulator APIs also validate downstream ForestFlow/cup1d at compatible SHAs. For documentation changes install `.[docs]` and run `make docs`.
+The suite is a single reference-value regression, `tests/test_emulator.py` (the `CH24_mpgcen_gpr` emulator P1D against stored numbers); it needs the packaged model assets, so inspect failures rather than substituting models. For changed cosmology/emulator APIs also validate downstream ForestFlow/cup1d at compatible SHAs. For documentation changes install `.[docs]` and run `make docs`.

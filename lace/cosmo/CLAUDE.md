@@ -34,7 +34,7 @@
 ## Pitfalls
 - `compute_linP_Mpc` raises ValueError outside the CAMB interpolator range (z∈[0,10], k up to ~`camb_kmax_Mpc`); z and k must be 0-D or 1-D. 1-D z returns a (nz, nk) grid.
 - `RescaledCosmology` only rescales `As, ns, nrun, nrunrun`, requires fiducial `pivot_scalar == 0.05`, and raises `IncompatibleBackgroundError` for any background change (H0, omch2, mnu, nnu, w, theta...). `new_params_dict` is NOT passed through `normalize_cosmology_params`: an alias such as `logA` is silently ignored (no rescaling). Use canonical names.
-- `RescaledCosmology.get_linP_Mpc_params` caches the fiducial fit on the fiducial object per (z, kp, species) and adds the analytic ln-scaling fit; `nrunrun` is projected (approximate). Validate against fresh CAMB (`tests/test_rescaled_cosmology.py`).
+- `RescaledCosmology.get_linP_Mpc_params` caches the fiducial fit on the fiducial object per (z, kp, species) and adds the analytic ln-scaling fit; `nrunrun` is projected (approximate). Validate against fresh CAMB when changing it (the test file was removed with the test-suite trim).
 - `Cosmology.same_background` contains unreachable code after its `return`; the live logic is `get_background_changes`.
 - `labeled_cosmologies.DEFAULT_NYX_VERSION` ("models_Nyx_Mar2025_with_CGAN_val_3axes") is not the `NyxArchive` default version (`"Sept2025_include_Nyx_fid_rseed"`, whose cosmology file is `nyx_emu_cosmo_models_Nyx_<version>.npy`). `nyx_*` labels may therefore read a different catalogue than the archive.
 - The first full CAMB call is the slow step (seconds); avoid constructing many `Cosmology` objects in loops — use `RescaledCosmology` when only primordial parameters change.

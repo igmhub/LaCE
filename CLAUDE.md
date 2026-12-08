@@ -43,7 +43,5 @@ from lace.emulator.central_parameters import get_central_parameters_z3  # emulat
 - Emulators/archives also accept `model_path=`, `data_path=`, `normalization_path=`, `nyx_path=`, `nyx_file=` overrides.
 
 ## Tests (python: `~/miniconda3/envs/lace/bin/python`)
-- Fast, no CAMB/data (~2 s): `python -m pytest -q tests/test_configuration.py tests/test_conventions.py tests/test_model_manifest.py tests/test_chains.py`
-- CAMB (slower): `tests/test_cosmology.py`, `tests/test_rescaled_cosmology.py`.
-- Need data/model assets: `tests/test_emulator.py`, `tests/test_gadget_archive.py`.
+- One reference-value regression (~2 s, needs the packaged model): `tests/test_emulator.py::test_ch24_mpgcen_gpr_emulation` (`CH24_mpgcen_gpr` P1D in Mpc units vs stored numbers, rtol 1e-6).
 - Full suite: `pytest -q` (`make test` also reinstalls with pip first). Docs: `make docs`.

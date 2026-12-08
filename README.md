@@ -92,9 +92,9 @@ Run the complete test suite with:
 make test
 ```
 
-The suite checks the Pedersen21 archive, default cosmology reference values,
-the packaged MP-Gadget emulator, and star parameters from
-`RescaledCosmology` against fresh CAMB calculations.
+The suite is a single reference-value regression: the packaged MP-Gadget
+emulator (`CH24_mpgcen_gpr`) P1D in Mpc units for fixed inputs, compared with
+stored numbers.
 
 ### External model and archive assets
 
