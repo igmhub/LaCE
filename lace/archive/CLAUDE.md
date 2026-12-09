@@ -31,7 +31,7 @@
 ## Pitfalls
 - Averaging (`average` = `both|axes|phases|individual`, `_`-joined, e.g. Cabayol23 default `"axes_phases_both"` returns all three sets concatenated): P1D/P3D are averaged as Σ(P·mF²)/(N·⟨mF⟩²), so `mF` must be averaged before `P1D_Mpc` (relies on dict key order).
 - `_average_over_samples` is recomputed on every `get_training_data`/`get_testing_data` call (slow on big archives); `get_testing_data` always uses `average="both"`.
-- `get_training_data` validates `val_scaling` against `scalings_avail` (indices) but filters on `entry["val_scaling"]` (tau factor for Gadget). Defaults (`"all"`, or 1 for Pedersen21) work; other values may select unexpected entries.
+- `get_training_data(val_scaling=...)` takes a tau-rescaling *factor* (`entry["val_scaling"]`, e.g. 0.9/1/1.1, or `"all"`), validated against the factors in the data and matched with `np.isclose`; `get_testing_data(ind_rescaling=...)` takes an *index* (`scalings_avail`). Nyx factors are per-snapshot `tau_rescale_factor`s, so selecting a single factor there is rarely meaningful; use `"all"` (default).
 - Entries with NaN in any requested `emu_params` or in `k_iMpc`/`P1D_Mpc` are silently dropped (print only with `verbose=True`). `A_lya, n_lya, omega_m, H_0, A_UVB` are accepted as params if `cosmo_params` exists.
 - `drop_snap` strings are `"<sim>_<z>"` matched against `sim_label + "_" + str(z)`; `drop_sim` must be in `list_sim_cube`.
 - Nyx derived IGM: `sigT_Mpc = thermal_broadening_kms(T0) / dkms_diMpc`; `kF_Mpc = 1/(1e-3·lambda_P)` (lambda_P in kpc); missing → NaN.

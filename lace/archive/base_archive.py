@@ -229,10 +229,11 @@ class BaseArchive(object):
             Comma-separated averaging operations from ``"axes"``,
             ``"phases"``, ``"both"``, and ``"individual"``. ``None`` uses
             the archive's ``training_average`` default.
-        val_scaling : int, float, or None, optional
-            Optical-depth rescaling to retain. ``None`` uses
-            ``training_val_scaling``; explicit values must be available in the
-            archive.
+        val_scaling : int, float, "all", or None, optional
+            Optical-depth rescaling factor to retain (the entry's
+            ``val_scaling``, e.g. 1 for unscaled; not the ``ind_rescaling``
+            index), or ``"all"``. ``None`` uses ``training_val_scaling``;
+            explicit factors must be present in the archive.
         drop_sim, drop_z, drop_snap, drop_axis : str, number, or list, optional
             Simulation labels, redshifts, ``"simulation_redshift"`` snapshots,
             or sightline axes to exclude. ``None`` excludes none of that kind.
@@ -277,14 +278,22 @@ class BaseArchive(object):
                 msg = "Invalid average value. Available options:"
                 raise ExceptionList(msg, operations_avail)
 
-        if isinstance(val_scaling, (int, float, type(None))) == False:
-            raise TypeError("val_scaling must be an int or None")
+        if isinstance(val_scaling, (int, float, str, type(None))) == False:
+            raise TypeError("val_scaling must be a number, 'all' or None")
         if val_scaling is None:
             val_scaling = self.training_val_scaling
-        else:
-            if val_scaling not in self.scalings_avail:
+        elif val_scaling != "all":
+            # val_scaling is a tau-rescaling *factor* (entry["val_scaling"],
+            # e.g. 0.9, 1.0, 1.1), not an index: validate against the factors
+            # present in the archive, not against ``scalings_avail``
+            # (indices, ``ind_rescaling``), which accepted indices that match
+            # no factor and rejected valid factors.
+            vals_avail = np.unique(
+                np.round([float(d["val_scaling"]) for d in self.data], 6)
+            )
+            if not np.any(np.isclose(val_scaling, vals_avail)):
                 msg = "Invalid val_scaling value. Available options:"
-                raise ExceptionList(msg, self.scalings_avail)
+                raise ExceptionList(msg, vals_avail.astype(str))
 
         if isinstance(drop_sim, (str, type(None), list)) == False:
             raise TypeError("drop_sim must be a string, list or None")
@@ -391,8 +400,12 @@ class BaseArchive(object):
                         )
                     )
                     & (
+                        # isclose: averaged factors carry round-off
+                        # (e.g. 0.9500000000000001)
                         (val_scaling == "all")
-                        | (arch_av[ii]["val_scaling"] == val_scaling)
+                        or bool(
+                            np.isclose(arch_av[ii]["val_scaling"], val_scaling)
+                        )
                     )
                     & (arch_av[ii]["z"] <= z_max)
                     & (arch_av[ii]["z"] >= z_min)
@@ -494,7 +507,7 @@ class BaseArchive(object):
         else:
             if ind_rescaling not in self.scalings_avail:
                 msg = "Invalid ind_rescaling value. Available options:"
-                raise ExceptionList(msg, self.scalings_avail)
+                raise ExceptionList(msg, np.asarray(self.scalings_avail).astype(str))
 
         if isinstance(drop_axis, (int, type(None), list)) == False:
             raise TypeError("drop_sim must be a number, list or None")
