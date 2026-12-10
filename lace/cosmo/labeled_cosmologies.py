@@ -15,7 +15,9 @@ import warnings
 import numpy as np
 
 #: Nyx cosmology catalogue read by default for ``nyx_*`` labels.
-DEFAULT_NYX_VERSION = "models_Nyx_Mar2025_with_CGAN_val_3axes"
+# Sept2025: the catalogue of the archive the Nyx mocks come from (Mar2025 lacks nyx_cgan_base/val and
+# its nyx_seed is another simulation; the other labels are identical)
+DEFAULT_NYX_VERSION = "models_Nyx_Sept2025_include_Nyx_fid_rseed"
 
 _PLANCK18_BASE = {
     "H0": 67.66,
@@ -73,7 +75,9 @@ def _accel2():
         "omch2": (Omegam - Omegab) * h**2,
         "ombh2": Omegab * h**2,
         "omk": 0.0,
-        "As": np.exp(3.094) / 1e10,
+        # sigma8 = 0.83 with massless neutrinos (exp(3.094) / 1e10 gives 0.839); the value of the
+        # Nyx catalogue for the CGAN boxes, which share this cosmology
+        "As": 2.158036e-9,
         "ns": 0.96,
         "nrun": 0.0,
         "pivot_scalar": 0.05,
@@ -92,7 +96,9 @@ def _sherwood():
         "omch2": (Omegam - Omegab) * h**2,
         "ombh2": Omegab * h**2,
         "omk": 0.0,
-        "As": np.exp(3.0973) / 1e10,
+        # sigma8 = 0.829 with massless neutrinos (exp(3.0973) / 1e10, the Planck13 value, gives 0.844;
+        # 0.829 only with sum mnu = 0.06 eV)
+        "As": 2.137432e-9,
         "ns": 0.961,
         "nrun": 0.0,
         "pivot_scalar": 0.05,
@@ -224,10 +230,19 @@ def get_sim_suite_cosmologies(suite, nyx_version=DEFAULT_NYX_VERSION):
         raise ValueError(f"{fname} not found") from error
 
 
+# Nyx simulations of the archive missing from the catalogues: hdf5 attributes (H_0, omega_m, n_s), A_s from
+# their sigma8 (CAMB, omega_b = 0.02233 and massless neutrinos as the catalogue entries)
+_NYX_MISSING = {
+    "nyx_14": {"H_0": 71.0, "omega_m": 0.11971144996, "n_s": 0.9618787, "A_s": 2.324752e-9},  # sigma8 0.76148
+}
+
+
 def _sim_suite_cosmo_params(label, nyx_version):
     """Parameters of simulation ``label`` (``mpg_*`` or ``nyx_*``)."""
     suite = label[:3]
     catalogue = get_sim_suite_cosmologies(suite, nyx_version=nyx_version)
+    if suite == "nyx" and label not in catalogue and label in _NYX_MISSING:
+        catalogue = {label: {"cosmo_params": _NYX_MISSING[label]}}
     if label not in catalogue:
         raise ValueError(f"Unknown cosmology label = {label} (not in the {suite} catalogue)")
     params = catalogue[label]["cosmo_params"]

@@ -533,6 +533,11 @@ class NyxArchive(BaseArchive):
             # this simulation seems to have issues
             if isim == "cosmo_grid_14":
                 continue
+            # NOTE: cosmo_grid_14-17 have no "native_parameters" group, only new_thermal_lhd_0-3:
+            # hypercube thermal points drawn independently at each z (T0 4600-27000 K and the mean
+            # flux jump between neighbouring snapshots), not a coherent history. Fine as emulator
+            # training points; not usable as test simulations / mocks (get_testing_data finds no
+            # records for them). See cup1d docs/lessons_learned.md (2026-12-10).
 
             if self.verbose:
                 print("read Nyx sim", isim)
