@@ -16,6 +16,15 @@ the fixed-background comparison against fresh CAMB calculations, including the
 The API reference documents the available linear-power and compressed-parameter
 methods.
 
+For prepared numerical evaluators, ``primordial_power_scaling`` in
+``lace.cosmo.rescale_cosmology`` accepts fixed positive comoving k arrays and
+explicit fiducial/new primordial parameters, with NumPy or ``jax.numpy`` as
+the numerical namespace. ``primordial_summary_as_ns`` gives the exact shifts
+of ``Delta2_p``, ``n_p`` and ``alpha_p`` when only ``As`` and ``ns`` vary. They
+perform no CAMB work; callers must first verify that the background, transfer
+function, species and primordial pivot are unchanged and cache the fiducial
+power and summaries at their evaluation grids.
+
 Named cosmologies
 -----------------
 

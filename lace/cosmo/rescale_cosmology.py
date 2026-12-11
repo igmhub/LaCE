@@ -2,6 +2,35 @@ import numpy as np
 from lace.cosmo import base_cosmology
 
 
+def primordial_power_scaling(k_iMpc, *, As, ns, fid_As, fid_ns,
+                             pivot_scalar, nrun=0.0, fid_nrun=0.0,
+                             nrunrun=0.0, fid_nrunrun=0.0, xp=np):
+    """Pure fixed-background primordial ratio at comoving wavenumbers.
+
+    ``xp`` is NumPy or ``jax.numpy``. The caller validates and prepares the
+    positive fixed k grid and the unchanged background before a compiled call.
+    Units and the CAMB primordial pivot are explicit at this boundary.
+    """
+    ell = xp.log(xp.asarray(k_iMpc) / pivot_scalar)
+    log_ratio = xp.log(As / fid_As) + (ns - fid_ns) * ell
+    log_ratio = log_ratio + 0.5 * (nrun - fid_nrun) * ell**2
+    log_ratio = log_ratio + ((nrunrun - fid_nrunrun) / 6.0) * ell**3
+    return xp.exp(log_ratio)
+
+
+def primordial_summary_as_ns(*, fid_Delta2, fid_n, fid_alpha,
+                             kp_Mpc, pivot_scalar, As, ns, fid_As,
+                             fid_ns, xp=np):
+    """Exact As/ns shifts of a fixed-background quadratic ln P fit.
+
+    This is the baseline subset of ``RescaledCosmology.get_linP_Mpc_params``.
+    ``fid_alpha`` is unchanged because running is fixed for DR1+hires.
+    """
+    ell = xp.log(xp.asarray(kp_Mpc) / pivot_scalar)
+    return (fid_Delta2 * xp.exp(xp.log(As / fid_As) + (ns - fid_ns) * ell),
+            fid_n + (ns - fid_ns), fid_alpha)
+
+
 class IncompatibleBackgroundError(ValueError):
     """Raised when primordial rescaling cannot represent a cosmology."""
 
@@ -278,25 +307,17 @@ class RescaledCosmology(base_cosmology.BaseCosmology):
 
         # assume standard pivot point
         k_s = self.fid_cosmo.CAMBparams.InitPower.pivot_scalar
-        ln_k_over_k_s = np.log(k_iMpc / k_s)
-
         # modifications in this cosmology
         new_As = self.new_params.get("As", fid_As)
         new_ns = self.new_params.get("ns", fid_ns)
         new_nrun = self.new_params.get("nrun", fid_nrun)
         new_nrunrun = self.new_params.get("nrunrun", fid_nrunrun)
 
-        # compute scaling
-        ratio_As = new_As / fid_As
-        delta_ns = new_ns - fid_ns
-        delta_nrun = new_nrun - fid_nrun
-        delta_nrunrun = new_nrunrun - fid_nrunrun
-
-        ln_scaling = np.log(ratio_As) + delta_ns * ln_k_over_k_s
-        ln_scaling += 0.5 * delta_nrun * ln_k_over_k_s**2
-        ln_scaling += (delta_nrunrun / 6.0) * ln_k_over_k_s**3
-
-        return np.exp(ln_scaling)
+        return primordial_power_scaling(
+            k_iMpc, As=new_As, ns=new_ns, fid_As=fid_As, fid_ns=fid_ns,
+            pivot_scalar=k_s, nrun=new_nrun, fid_nrun=fid_nrun,
+            nrunrun=new_nrunrun, fid_nrunrun=fid_nrunrun,
+        )
 
 
 def _cubic_projection():
