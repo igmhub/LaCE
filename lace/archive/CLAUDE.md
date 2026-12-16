@@ -15,7 +15,7 @@
 
 ## Load chain
 - Gadget: `__init__` → `_set_info_postproc` (dirs under `get_data_path()`/`sim_suites/...`, labels, defaults) → `_load_data` → `_read_cache` (`<fulldir>/archive_cache_<postproc>.npy`, checked against `_cache_signature` and `kp_Mpc`) or `_load_data_from_files` → per sim `_get_emu_cosmo` (reads `mpg_emu_cosmo.npy`; CAMB only if missing/`kp_Mpc` differs) → `_get_sim`/`_get_file_names` (JSON per phase/axis/snapshot) → `_set_labels`.
-- Nyx: `get_nyx_path(nyx_path)` → HDF5 `models_Nyx_<nyx_version>.hdf5` (or `nyx_file`) → `_read_cache` (`archive_cache_<stem>.npy` beside it) or `_load_data_from_file` → `_get_emu_cosmo` (reads `nyx_emu_cosmo_models_Nyx_<nyx_version>.npy`) → entries → `_set_labels`.
+- Nyx: `get_nyx_path(nyx_path)` → HDF5 `models_Nyx_<nyx_version>.hdf5` (or `nyx_file`) → `_read_cache` (`archive_cache_<stem>.npy`, first in `get_data_path()/sim_suites/Nyx/` (where `save_cache` writes; 1.1 GB, 4 s vs 81 s for the HDF5), then beside the HDF5) or `_load_data_from_file` → `_get_emu_cosmo` (reads `nyx_emu_cosmo_models_Nyx_<nyx_version>.npy`) → entries → `_set_labels`.
 - Rebuild caches with `scripts/developers/save_gadget_archive_cache.py --postproc ...` / `save_nyx_archive_cache.py`; cosmology caches with `save_mpg_emu_cosmo.py` / `save_nyx_emu_cosmo.py`. Do not regenerate as part of routine changes.
 
 ## Simulation labels

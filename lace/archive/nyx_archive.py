@@ -4,7 +4,7 @@ import numpy as np
 from pathlib import Path
 
 from lace.cosmo.thermal_broadening import thermal_broadening_kms
-from lace.configuration import get_nyx_path
+from lace.configuration import get_data_path, get_nyx_path
 from lace.conventions import canonicalize_unit_keys
 from lace.archive.base_archive import BaseArchive
 
@@ -375,10 +375,22 @@ class NyxArchive(BaseArchive):
             nyx_file = self.nyx_path / f"models_Nyx_{self.nyx_version}.hdf5"
         return Path(nyx_file).expanduser()
 
-    def _cache_file(self, nyx_file=None):
-        """Return the single-file cache path next to the HDF5 archive."""
+    def _cache_files(self, nyx_file=None):
+        """Candidate cache paths, in search order.
+
+        First ``<LaCE data path>/sim_suites/Nyx/`` (user-writable, next to the
+        MPG archive cache), then the directory of the HDF5 archive (often a
+        shared, read-only data directory).
+        """
         nyx_file = self._resolve_nyx_file(nyx_file)
-        return nyx_file.parent / f"archive_cache_{nyx_file.stem}.npy"
+        name = f"archive_cache_{nyx_file.stem}.npy"
+        return [get_data_path() / "sim_suites" / "Nyx" / name, nyx_file.parent / name]
+
+    def _cache_file(self, nyx_file=None):
+        """Return the cache to read: the first existing candidate, else the
+        user-writable one (where :meth:`save_cache` writes by default)."""
+        candidates = self._cache_files(nyx_file)
+        return next((path for path in candidates if path.is_file()), candidates[0])
 
     def _cache_signature(self, nyx_file=None):
         """Describe the settings and source file the archive contents depend on."""
@@ -396,7 +408,7 @@ class NyxArchive(BaseArchive):
         Parameters
         ----------
         fname : path-like, optional
-            Output path. Defaults to the cache file next to the HDF5 archive,
+            Output path. Defaults to ``<LaCE data path>/sim_suites/Nyx/``,
             which :meth:`_load_data` reads automatically.
         nyx_file : path-like, optional
             HDF5 archive the data was read from, if it was passed explicitly.
@@ -406,7 +418,10 @@ class NyxArchive(BaseArchive):
         str
             Path of the file written.
         """
-        fname = str(fname) if fname is not None else str(self._cache_file(nyx_file))
+        if fname is None:
+            fname = self._cache_files(nyx_file)[0]
+            fname.parent.mkdir(parents=True, exist_ok=True)
+        fname = str(fname)
         payload = {
             "signature": self._cache_signature(nyx_file),
             "kp_Mpc": self.kp_Mpc,

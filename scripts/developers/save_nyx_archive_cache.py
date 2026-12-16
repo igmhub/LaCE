@@ -2,7 +2,8 @@
 
 ``NyxArchive`` reads this file by default (and warns if it is missing),
 instead of parsing the large HDF5 file. Rebuild it whenever the HDF5 file
-changes. The cache is written next to the HDF5 file.
+changes. The cache is written to ``<LaCE data path>/sim_suites/Nyx/``
+(``NyxArchive`` also looks next to the HDF5 file).
 
 Example: ``python save_nyx_archive_cache.py``
 """
