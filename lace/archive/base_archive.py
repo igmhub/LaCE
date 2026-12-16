@@ -47,7 +47,8 @@ class BaseArchive(object):
 
             setattr(self, label, np.array(prop))
 
-    def _average_over_samples(self, average="both", drop_axis=None):
+    def _average_over_samples(self, average="both", drop_axis=None, sim_label=None,
+                              ind_rescaling=None):
         """Average archive samples over phases, axes, or both.
 
         Parameters
@@ -58,6 +59,9 @@ class BaseArchive(object):
         drop_axis : array-like, optional
             Sightline-axis indices excluded before averaging. ``None`` keeps
             every available axis.
+        sim_label, ind_rescaling : optional
+            Average only this simulation / rescaling (``None``: all). The
+            averaged entries are the same as without the selection.
 
         Returns
         -------
@@ -124,6 +128,11 @@ class BaseArchive(object):
                     np.arange(n_phases),
                 )
             )
+        loop = [
+            item for item in loop
+            if (sim_label is None or item[0] == sim_label)
+            and (ind_rescaling is None or item[1] == ind_rescaling)
+        ]
         nloop = len(loop)
 
         arch_av = []
@@ -540,7 +549,8 @@ class BaseArchive(object):
         # we use the average of axes (and phases is available), but
         # could implement other options in the future
         arch_av = self._average_over_samples(
-            average="both", drop_axis=drop_axis
+            average="both", drop_axis=drop_axis, sim_label=sim_label,
+            ind_rescaling=ind_rescaling,
         )
 
         key_power = ["k_iMpc", "P1D_Mpc"]

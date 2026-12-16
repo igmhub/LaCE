@@ -9,8 +9,11 @@ from lace.configuration.paths import (
     set_data_path,
     set_nyx_path,
 )
+from lace.configuration.versions import NYX_FILE_STEM, NYX_VERSION
 
 __all__ = [
+    "NYX_FILE_STEM",
+    "NYX_VERSION",
     "DEFAULT_NYX_PATH",
     "get_data_path",
     "get_nyx_path",

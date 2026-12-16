@@ -10,7 +10,9 @@ def main():
     # nyx_version = "Oct2023"
     # nyx_version = "models_Nyx_Mar2025_with_CGAN_val_3axes"
     # nyx_version = "models_Nyx_Mar2025_with_CGAN_val_3axes"
-    nyx_version = "models_Nyx_Sept2025_include_Nyx_fid_rseed"
+    from lace.configuration import NYX_FILE_STEM
+
+    nyx_version = NYX_FILE_STEM  # lace/configuration/versions.py
     nyx_archive = NyxArchive(nyx_version=nyx_version)
     emu_params = [
         "Delta2_p",

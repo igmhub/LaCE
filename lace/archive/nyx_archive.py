@@ -4,7 +4,7 @@ import numpy as np
 from pathlib import Path
 
 from lace.cosmo.thermal_broadening import thermal_broadening_kms
-from lace.configuration import get_data_path, get_nyx_path
+from lace.configuration import NYX_VERSION, get_data_path, get_nyx_path
 from lace.conventions import canonicalize_unit_keys
 from lace.archive.base_archive import BaseArchive
 
@@ -16,7 +16,7 @@ class NyxArchive(BaseArchive):
 
     def __init__(
         self,
-        nyx_version="Sept2025_include_Nyx_fid_rseed",
+        nyx_version=NYX_VERSION,
         nyx_file=None,
         nyx_path=None,
         include_central=False,
@@ -32,7 +32,7 @@ class NyxArchive(BaseArchive):
 
         Parameters
         ----------
-        nyx_version : str, default="Sept2025_include_Nyx_fid_rseed"
+        nyx_version : str, default=NYX_VERSION (lace/configuration/versions.py)
             Named Nyx archive release.
         nyx_file, nyx_path : path-like, optional
             Explicit archive file or root directory used to resolve it.

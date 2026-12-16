@@ -12,13 +12,14 @@ import argparse
 import time
 
 from lace.archive.nyx_archive import NyxArchive
+from lace.configuration import NYX_VERSION
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--nyx-version",
-        default="Sept2025_include_Nyx_fid_rseed",
+        default=NYX_VERSION,
         help="Nyx release, i.e. models_Nyx_<version>.hdf5 (default: %(default)s)",
     )
     parser.add_argument("--nyx-path", default=None, help="override Nyx data directory")

@@ -9,6 +9,7 @@
 - `lace/archive/` — `BaseArchive` selection/averaging, `GadgetArchive`, `NyxArchive`. Has CLAUDE.md.
 - `lace/emulator/` — `set_emulator` factory, `GPEmulator`, model manifests, L1O covariance inputs. Has CLAUDE.md.
 - `lace/configuration/paths.py` — external data paths (see below); `cli.py` → console script `set_nyx_path`.
+- `lace/configuration/versions.py` — `NYX_VERSION` / `NYX_FILE_STEM`: the default Nyx release for LaCE, cup1d and ForestFlow (change it only here).
 - `lace/conventions.py` — canonical keys (`k_iMpc`, `P1D_Mpc`, ...), `canonicalize_unit_keys` for legacy files.
 - `lace/plotting/` — `ArchivePlotter`, `EmulatorPrecisionPlotter`, L1O covariance plots, `apply_house_style`.
 - `lace/utils/` — `purge_chains`, `ExceptionList`, `split_string`.

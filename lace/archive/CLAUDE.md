@@ -3,7 +3,7 @@
 ## Modules
 - `base_archive.py` — `BaseArchive`: `_set_labels` (builds `sim_label, ind_snap, ind_phase, ind_axis, ind_rescaling` arrays from `data`), `_average_over_samples(average, drop_axis)`, `get_training_data(emu_params, average, val_scaling, drop_sim, drop_z, drop_snap, drop_axis, z_min, z_max)`, `get_testing_data(sim_label, ind_rescaling, z_min, z_max, drop_axis, emu_params)`.
 - `gadget_archive.py` — `GadgetArchive(postproc="Cabayol23_fixp3d", kp_Mpc=None, data_path=None, use_cache=True, z_star=3, kp_kms=0.009, ...)`; `MPG_SIM_REDSHIFTS` (2.0–4.5, step 0.25); `save_cache()`.
-- `nyx_archive.py` — `NyxArchive(nyx_version="Sept2025_include_Nyx_fid_rseed", nyx_file=None, nyx_path=None, include_central=False, kp_Mpc=None, nfiles=18, use_cache=True, ...)`; `save_cache()`.
+- `nyx_archive.py` — `NyxArchive(nyx_version=NYX_VERSION (lace/configuration/versions.py, the one place to change the default Nyx release for LaCE, cup1d and ForestFlow)", nyx_file=None, nyx_path=None, include_central=False, kp_Mpc=None, nfiles=18, use_cache=True, ...)`; `save_cache()`.
 - `_gadget_io.py` — `read_gadget_paramfile`, `snapshot_redshifts`, `read_genic_paramfile`, `camb_from_genic` (only used when linP params are recomputed).
 
 ## Entry structure (`archive.data` is a list of dicts, one per sim × snapshot × phase × axis × rescaling)

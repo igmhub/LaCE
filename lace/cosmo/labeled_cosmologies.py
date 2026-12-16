@@ -14,10 +14,10 @@ import warnings
 
 import numpy as np
 
-#: Nyx cosmology catalogue read by default for ``nyx_*`` labels.
-# Sept2025: the catalogue of the archive the Nyx mocks come from (Mar2025 lacks nyx_cgan_base/val and
-# its nyx_seed is another simulation; the other labels are identical)
-DEFAULT_NYX_VERSION = "models_Nyx_Sept2025_include_Nyx_fid_rseed"
+from lace.configuration.versions import NYX_FILE_STEM
+
+#: Nyx cosmology catalogue read by default for ``nyx_*`` labels (set in lace/configuration/versions.py).
+DEFAULT_NYX_VERSION = NYX_FILE_STEM
 
 _PLANCK18_BASE = {
     "H0": 67.66,
