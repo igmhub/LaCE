@@ -49,3 +49,14 @@ pytest -q
 ```
 
 The suite is a single reference-value regression, `tests/test_emulator.py` (the `CH24_mpgcen_gpr` emulator P1D against stored numbers); it needs the packaged model assets, so inspect failures rather than substituting models. For changed cosmology/emulator APIs also validate downstream ForestFlow/cup1d at compatible SHAs. For documentation changes install `.[docs]` and run `make docs`.
+
+## NERSC terminal rule (NERSC staff request, 2026-12-18)
+
+- Never send commands to the user's Terminal panel (`run_in_terminal`, `open_terminal_tab` with a command): the
+  desktop app wraps them in a prefix that switches off shell-history recording, which NERSC flags as potentially
+  malicious. For git push/pull and anything else that needs the user's ssh-agent, put the command in a bash block
+  and ask the user to type it themselves.
+- Never touch shell-history settings or files in any way, and never hide or work around logging or monitoring.
+- `~/.claude/settings.json` denies the Terminal-panel tools, and a PreToolUse hook
+  (`~/.claude/hooks/block_history_tampering.py`) blocks them and any history-related command: never disable or
+  bypass either.
