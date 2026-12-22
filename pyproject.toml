@@ -76,3 +76,6 @@ Homepage="https://github.com/igmhub/LaCE"
 Documentation="https://igmhublace.readthedocs.io/en/latest/"
 Repository="https://github.com/igmhub/LaCE.git"
 Issues="https://github.com/igmhub/LaCE/issues"
+
+[tool.setuptools.package-data]
+"lace.archive" = ["mpg_thermal_histories.csv"]
