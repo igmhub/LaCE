@@ -32,7 +32,7 @@ from lace.archive.gadget_archive import GadgetArchive # postproc="Cabayol23_fixp
 from lace.archive.nyx_archive import NyxArchive       # needs Nyx HDF5 (get_nyx_path)
 arch = GadgetArchive(); train = arch.get_training_data(emu_params); test = arch.get_testing_data("mpg_central")
 
-from lace.emulator import set_emulator                # "CH24_mpgcen_gpr" | "CH24_nyxcen_gpr" only
+from lace.emulator import set_emulator                # "CH24_mpgcen_gpr" | "CH24_nyxcen_gpr" | "lace_mpg_u0" | "lace_mpg_kF" only
 emu = set_emulator("CH24_mpgcen_gpr"); P = emu.emulate_P1D_Mpc(test[0], k_iMpc)  # shape (n_models, nk)
 from lace.emulator.central_parameters import get_central_parameters_z3  # emulator inputs without an archive
 ```

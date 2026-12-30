@@ -3,7 +3,7 @@
 from lace.emulator.gp_emulator_multi import GPEmulator
 
 
-SUPPORTED_EMULATORS = ("CH24_mpgcen_gpr", "CH24_nyxcen_gpr")
+SUPPORTED_EMULATORS = ("CH24_mpgcen_gpr", "CH24_nyxcen_gpr", "lace_mpg_u0", "lace_mpg_kF")
 
 
 def set_emulator(emulator_label, *, model_path=None, data_path=None, normalization_path=None):
@@ -11,7 +11,7 @@ def set_emulator(emulator_label, *, model_path=None, data_path=None, normalizati
 
     Parameters
     ----------
-    emulator_label : {"CH24_mpgcen_gpr", "CH24_nyxcen_gpr"}
+    emulator_label : {"CH24_mpgcen_gpr", "CH24_nyxcen_gpr", "lace_mpg_u0", "lace_mpg_kF"}
         Production emulator label understood internally by LaCE.
     model_path, data_path, normalization_path : path-like, optional
         Explicit bundle, data, and normalization locations. Supplied paths

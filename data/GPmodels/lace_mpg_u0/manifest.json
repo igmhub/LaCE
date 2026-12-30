@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "numpy": "2.5.5",
+    "python": "3.12.16",
+    "scikit-learn": "1.5.2",
+    "scipy": "1.18.1"
+  },
+  "emulator_label": "lace_mpg_u0",
+  "excluded_simulation": null,
+  "files": {
+    "meta.npy": "85ee0ab8a8fbe6ebb133d37dc43c69996c0988123f51b464eadca1b5ec78fde6",
+    "n0_full.pkl": "31a75b2d0bf0029d4a45ecf7f1b9e1ddc1316a8d98af142d753d5593b8f5a458"
+  },
+  "lace_version": "0.0.1.dev449+g19580e922",
+  "model_label": "full.pkl",
+  "n_emulators": 1,
+  "normalization": {
+    "filename": "ff_mpgcen.npy",
+    "sha256": "7948bae5b5699ae08a75691a191c1fbccd12cb212a43c9c61c7a70b6f572ea30"
+  },
+  "schema_version": 1,
+  "training_provenance": {
+    "archive_class": "GadgetArchive",
+    "average": "both",
+    "kp_Mpc": 0.7,
+    "nyx_version": null,
+    "postproc": "Cabayol23_fixp3d",
+    "val_scaling": null,
+    "z_max": 5.5
+  }
+}

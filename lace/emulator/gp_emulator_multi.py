@@ -5,7 +5,8 @@ from warnings import warn
 from scipy.interpolate import interp1d
 from scipy.optimize import curve_fit, minimize
 from sklearn.gaussian_process import GaussianProcessRegressor
-from sklearn.gaussian_process.kernels import Matern
+from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
+from lace.archive.thermal_histories import add_heating
 from lace.configuration import get_data_path
 from lace.conventions import canonicalize_unit_keys
 from lace.emulator.model_manifest import ModelBundleError, load_manifest, write_manifest
@@ -33,6 +34,16 @@ def func_poly(x, a, b, c, d, e):
         + d / (1 + np.exp(4 * x))
         + e / (1 + np.exp(8 * x))
     )
+
+
+# exponents of the sigmoid bases: ln(P1D / norm) = sum_i c_i / (1 + exp(b_i k / kmax))
+BASIS_EXPONENTS = (0.5, 1.0, 2.0, 4.0, 8.0)
+BASIS_EXPONENTS_7 = BASIS_EXPONENTS + (16.0, 32.0)
+
+
+def func_poly7(x, a, b, c, d, e, f, g):
+    """:func:`func_poly` plus two components with exponents 16 and 32 (``lace_mpg_u0``, ``lace_mpg_kF``)."""
+    return func_poly(x, a, b, c, d, e) + f / (1 + np.exp(16 * x)) + g / (1 + np.exp(32 * x))
 
 
 def optimizer(obj_func, x0, bounds):
@@ -81,6 +92,7 @@ class GPEmulator:
         model_path=None,
         data_path=None,
         normalization_path=None,
+        initial_kernel=None,
     ):
         """Load a production bundle or train a GP emulator from archive entries.
 
@@ -99,6 +111,9 @@ class GPEmulator:
             Number of GP kernel optimizer restarts.
         model_path, data_path, normalization_path : path-like, optional
             Explicit model root, data root, and normalization-file locations.
+        initial_kernel : sklearn kernel, optional
+            Starting point of the kernel optimization (training only), e.g.
+            ``gp[0].kernel_`` of the full model to speed up a leave-one-out one.
 
         Raises
         ------
@@ -111,6 +126,10 @@ class GPEmulator:
         self.drop_sim = drop_sim
         self.n_restarts_optimizer = n_restarts_optimizer
         self.archive = archive
+        # orthogonal: the GP targets are the coefficients in an orthonormal
+        # version of the basis; coeff_transform takes them back to func_poly's
+        self.orthogonal = False
+        self.coeff_transform = None
 
         # check emulator
         emulator_label_all = [
@@ -118,6 +137,8 @@ class GPEmulator:
             "CH24_nyx_gpr",
             "CH24_mpgcen_gpr",
             "CH24_nyxcen_gpr",
+            "lace_mpg_u0",
+            "lace_mpg_kF",
         ]
         if self.emulator_label in emulator_label_all:
             print(f"Select emulator in {self.emulator_label}")
@@ -243,6 +264,60 @@ class GPEmulator:
             else:
                 self.add_central = True
 
+        elif self.emulator_label in ("lace_mpg_u0", "lace_mpg_kF"):
+            # CH24_mpgcen_gpr extended to the scales of high-resolution data:
+            # u0 as a second pressure input, k up to 6/Mpc, 7 basis functions,
+            # and one smooth GP (Matern 5/2 with noise) on orthogonalized
+            # coefficients, so that the P1D has continuous derivatives.
+            # lace_mpg_kF: the same without u0 (control of the effect of u0), with
+            # the lengths of lace_mpg_u0. Free lengths have a larger likelihood but
+            # worse leave-one-out errors: a short one in n_p memorizes the boxes
+            # (scripts/developers/lace_mpg_u0/kernel_lengths.py).
+            self.emu_params = [
+                "Delta2_p",
+                "n_p",
+                "mF",
+                "sigT_Mpc",
+                "gamma",
+                "kF_Mpc",
+            ]
+            if self.emulator_label == "lace_mpg_u0":
+                self.emu_params.append("u0_eV_per_mp")
+            self.z_max, self.kmin_Mpc, self.kmax_Mpc, self.emu_type = (
+                5.5,
+                0.02,
+                6.0,
+                "gpolyfit",
+            )
+            self.average = "both"
+            self.val_scaling = None
+            # amplitude <= 100: the likelihood keeps growing slowly towards larger
+            # amplitudes and lengths, but the leave-one-out errors do not change
+            # (scripts/developers/lace_mpg_u0/amplitude_scan.py) and at 1e5 the
+            # cancellation between terms leaves noise of 1e-5 in the P1D
+            self.kernel = ConstantKernel(1.0, (1e-3, 1e2)) * Matern(
+                nu=2.5,
+                length_scale=np.ones(len(self.emu_params)),
+                length_scale_bounds=(1e-2, 1e4),
+            ) + WhiteKernel(1e-3, (1e-9, 1e1))
+            if self.emulator_label == "lace_mpg_kF":
+                self.kernel = ConstantKernel(99.0, (1e-3, 1e2)) * Matern(
+                    nu=2.5,
+                    length_scale=[15.072, 208.37, 0.90552, 18.943, 37.879, 47.055],
+                    length_scale_bounds="fixed",
+                ) + WhiteKernel(1.6e-3, (1e-9, 1e1))
+            self.nelem_max = 2500  # one GP for the 1661 rows: no mean-flux seams
+            self.func_poly = func_poly7
+            self.ndeg = 7
+            self.orthogonal = True
+            self.input_norm = self._load_normalization(self.normalization_path)
+            self.norm_imF = interp1d(
+                self.input_norm["mF"], self.input_norm["P1D_Mpc_mF"], axis=0
+            )
+            self.add_central = True
+
+        if initial_kernel is not None:
+            self.kernel = initial_kernel
         self.ind_mF = np.argwhere(np.array(self.emu_params) == "mF")[0, 0]
 
         if train == False:
@@ -255,17 +330,23 @@ class GPEmulator:
             self.list_sim_cube = archive.list_sim_cube
             self.kp_Mpc = archive.kp_Mpc
 
+            heating = "u0_eV_per_mp" in self.emu_params
             training_data = archive.get_training_data(
-                emu_params=self.emu_params,
-                drop_sim=self.drop_sim,
+                # u0 is not in the archive: added below
+                emu_params=[par for par in self.emu_params if par != "u0_eV_per_mp"],
+                # the central simulation is not part of the archive's training set
+                drop_sim=None if self.drop_sim == "mpg_central" else self.drop_sim,
                 average=self.average,
                 val_scaling=self.val_scaling,
                 z_max=self.z_max,
             )
 
             if self.add_central:
-                # never add for l10
-                if self.drop_sim is not None:
+                # never add for l10 (lace_mpg_u0, lace_mpg_kF: central is one more box, always
+                # present except when it is the one left out)
+                if (self.drop_sim is not None) and (
+                    self.emulator_label not in ("lace_mpg_u0", "lace_mpg_kF") or self.drop_sim == "mpg_central"
+                ):
                     pass
                 else:
                     if "mpg" in self.emulator_label:
@@ -274,6 +355,10 @@ class GPEmulator:
                         cen_lab = "nyx_central"
 
                     training_data += archive.get_testing_data(cen_lab)
+
+            if heating:
+                # copies: the archive entries stay as they are
+                training_data = add_heating([dict(entry) for entry in training_data])
 
             self._initialize(training_data)
             self._save_emu()
@@ -335,6 +420,8 @@ class GPEmulator:
         metadata = {}
         metadata["n_emus"] = len(self.gp)
         metadata["kmin_Mpc"] = self.kmin_Mpc
+        if self.coeff_transform is not None:
+            metadata["coeff_transform"] = self.coeff_transform
         metadata["xscalings_std"] = self.xscalings_std
         metadata["xscalings_mean"] = self.xscalings_mean
         metadata["tscalings_std"] = self.tscalings_std
@@ -380,6 +467,7 @@ class GPEmulator:
         except (OSError, ValueError, EOFError, pickle.UnpicklingError) as error:
             raise ModelBundleError(f"Corrupt model metadata {path_meta}: {error}") from error
         self.kmin_Mpc = metadata["kmin_Mpc"]
+        self.coeff_transform = metadata.get("coeff_transform")
         self.xscalings_mean = metadata["xscalings_mean"]
         self.xscalings_std = metadata["xscalings_std"]
         self.tscalings_mean = metadata["tscalings_mean"]
@@ -532,8 +620,19 @@ class GPEmulator:
         self.xpoints = (self.xpoints - self.xscalings_mean) / self.xscalings_std
 
         # y variables
+        if self.orthogonal:
+            # basis = Q R: coefficients of Q are tpoints @ R^T, whose errors add
+            # in quadrature in ln P1D; one common scale keeps their weights
+            k = training_data[0]["k_iMpc"]
+            x_fit = k[(k > 0) & (k < self.kmax_Mpc)] / self.kmax_Mpc
+            basis = np.column_stack([self.func_poly(x_fit, *row) for row in np.eye(self.ndeg)])
+            r_factor = np.linalg.qr(basis)[1]
+            self.coeff_transform = np.linalg.inv(r_factor).T
+            self.tpoints = self.tpoints @ r_factor.T
         self.tscalings_mean = np.mean(self.tpoints, axis=0)
         self.tscalings_std = np.std(self.tpoints, axis=0)
+        if self.orthogonal:
+            self.tscalings_std = np.full(self.ndeg, np.std(self.tpoints))
         self.tpoints = (self.tpoints - self.tscalings_mean) / self.tscalings_std
 
         nelem = self.xpoints.shape[0]
@@ -541,7 +640,8 @@ class GPEmulator:
 
         # bin data into percentiles
         list_percen = np.linspace(0, 100, nn_gps)
-        df_percen = list_percen[1] - list_percen[0]
+        # one GP: a single bin with every mean flux
+        df_percen = list_percen[1] - list_percen[0] if nn_gps > 1 else 200.0
         list_percen_bot = list_percen - 0.5 * df_percen
         list_percen_bot[list_percen_bot < 0] = 0
         list_percen_top = list_percen + 0.5 * df_percen
@@ -667,9 +767,12 @@ class GPEmulator:
             scaled_prediction[rows] += self.gp[expert].predict(emu_call[rows])
             counts[rows] += 1
 
-        return (
+        prediction = (
             scaled_prediction / counts[:, None]
         ) * self.tscalings_std + self.tscalings_mean
+        if self.coeff_transform is not None:
+            prediction = prediction @ self.coeff_transform
+        return prediction
 
     def prime_prediction_cache(self, emulator_calls):
         """Precompute unique emulator rows needed by a batched caller.

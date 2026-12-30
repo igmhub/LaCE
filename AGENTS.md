@@ -6,7 +6,7 @@ LaCE owns cosmological calculations, simulation archives, and P1D GP emulators. 
 
 - Cosmology: `lace/cosmo/`; archives: `lace/archive/`; production emulator factory: `lace/emulator/emulator_manager.py`; GP implementation: `lace/emulator/gp_emulator_multi.py`.
 - External paths: `lace/configuration/`; naming contracts: `lace/conventions.py`; model provenance: `lace/emulator/model_manifest.py`.
-- Supported factory labels currently include `CH24_mpgcen_gpr` and `CH24_nyxcen_gpr`. Other labels in old code or low-level classes do not automatically define a supported production interface.
+- Supported factory labels currently include `CH24_mpgcen_gpr`, `CH24_nyxcen_gpr`, `lace_mpg_u0` and `lace_mpg_kF`. Other labels in old code or low-level classes do not automatically define a supported production interface.
 - Tutorials: `notebooks/tutorials/`; scientific regressions: `tests/`. Removed legacy code (NN emulators, `old_code/`) lives only in Git history.
 
 ## Working rules

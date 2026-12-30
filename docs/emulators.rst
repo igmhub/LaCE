@@ -2,9 +2,10 @@ Emulators
 =========
 
 The supported emulator factory is ``lace.emulator.set_emulator(emulator_label)``.
-Only ``CH24_mpgcen_gpr`` (MP-Gadget suite, central simulation included) and
-``CH24_nyxcen_gpr`` (Nyx suite, central simulation included) are supported;
-cup1d calls them ``lace_mpg`` and ``lace_nyx``. Both are
+Four labels are supported: ``CH24_mpgcen_gpr`` (MP-Gadget suite, central
+simulation included), ``CH24_nyxcen_gpr`` (Nyx suite, central simulation
+included), which cup1d calls ``lace_mpg`` and ``lace_nyx``, ``lace_mpg_u0``
+and ``lace_mpg_kF`` (below). All are
 :class:`lace.emulator.gp_emulator_multi.GPEmulator` instances that predict the
 flux P1D in Mpc units from linear-power (``Delta2_p``, ``n_p`` and, for Nyx,
 ``alpha_p``) and IGM (``mF``, ``sigT_Mpc``, ``gamma``, ``kF_Mpc``) parameters.
@@ -13,13 +14,37 @@ flux P1D in Mpc units from linear-power (``Delta2_p``, ``n_p`` and, for Nyx,
 The neural-network emulators of earlier releases were removed (see the Git
 history); the training workflow is ``notebooks/emulator/training_emulator.py``.
 
+``lace_mpg_u0``
+---------------
+
+``lace_mpg_u0`` extends ``CH24_mpgcen_gpr`` to the scales of high-resolution
+data. It has the same training simulations and normalization, and
+
+- ``kmax_Mpc = 6`` 1/Mpc instead of 4.25;
+- a second pressure input, ``u0_eV_per_mp``: the energy injected by
+  photoheating per unit gas mass up to the redshift of the snapshot, in eV per
+  proton mass (:func:`lace.archive.thermal_histories.add_heating`);
+- seven basis functions (``func_poly7``) instead of five;
+- one GP for all mean fluxes, with a Matern 5/2 kernel plus white noise, for the
+  coefficients of an orthonormalized basis. Its P1D has continuous derivatives
+  with respect to every input except across the nodes of the mean-flux
+  normalization table, which is interpolated linearly.
+
+``scripts/developers/lace_mpg_u0/`` trains it, its leave-one-out models, and
+writes its covariance.
+
+``lace_mpg_kF`` is the same emulator without ``u0_eV_per_mp``: same simulations,
+basis, kernel and scales, and the six inputs of ``CH24_mpgcen_gpr``. It separates
+the effect of ``u0`` from that of the new training. The same scripts train it
+with ``LACE_LABEL=lace_mpg_kF``.
+
 Emulator errors
 ---------------
 
 The leave-one-out relative covariance of each supported emulator is stored as
 ``data/covariance/l1O_cov_<emulator_label>.npy`` and read by cup1d to add the
 emulator error to the likelihood. ``notebooks/emulator/compute_cov.py``
-regenerates it.
+regenerates it (``scripts/developers/lace_mpg_u0/train.py`` for ``lace_mpg_u0`` and ``lace_mpg_kF``).
 
 The emulator training range, parameter conventions, and returned P1D units
 are defined by the selected training archive. Requesting wavenumbers outside
@@ -37,10 +62,10 @@ LaCE contributes the following pieces.
 
 GP emulator
    The cup1d YAML key ``emulator_label`` selects ``lace_mpg``
-   (``CH24_mpgcen_gpr``) or ``lace_nyx`` (``CH24_nyxcen_gpr``), loaded with
+   (``CH24_mpgcen_gpr``), ``lace_nyx`` (``CH24_nyxcen_gpr``), ``lace_mpg_u0`` or ``lace_mpg_kF``, loaded with
    :func:`lace.emulator.emulator_manager.set_emulator`. The inputs
    (``GPEmulator.emu_params``) are ``Delta2_p``, ``n_p`` (and ``alpha_p`` for
-   Nyx), ``mF``, ``sigT_Mpc``, ``gamma`` and ``kF_Mpc``, one value per
+   Nyx), ``mF``, ``sigT_Mpc``, ``gamma`` and ``kF_Mpc`` (and ``u0_eV_per_mp`` for ``lace_mpg_u0``), one value per
    (point, redshift) row. :meth:`lace.emulator.gp_emulator_multi.GPEmulator.emulate_p1d_Mpc`
    takes these inputs as scalars or as columns of equal length, and one
    shared ``k_iMpc`` grid or one grid per row, and returns ``P1D_Mpc`` with
@@ -57,7 +82,7 @@ Normalisation
    ``GPmodels`` root, in the data path, or through ``normalization_path``.
 
 Domain
-   ``kmin_Mpc = 0.02``, ``kmax_Mpc = 4.25`` 1/Mpc and ``z_max = 5.5`` are set
+   ``kmin_Mpc = 0.02``, ``kmax_Mpc = 4.25`` 1/Mpc (6 for ``lace_mpg_u0`` and ``lace_mpg_kF``) and ``z_max = 5.5`` are set
    per label in ``GPEmulator.__init__`` (not stored in the bundle).
    ``emulate_p1d_Mpc`` only warns (with ``verbose=True``) outside this range;
    cup1d raises instead: ``check_emulator_k_range`` compares the largest data
